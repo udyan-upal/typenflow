@@ -94,14 +94,32 @@ export class HelperBridge extends EventEmitter {
     });
   }
 
-  armSuggestion(): void {
+  arm(opts: {
+    tab?: boolean;
+    shiftTab?: boolean;
+    digits?: number;
+    arrows?: boolean;
+    enter?: boolean;
+    esc?: boolean;
+    trigger?: boolean;
+  }): void {
     this.send({
       c: 'state',
+      tab: opts.tab ?? false,
+      shiftTab: opts.shiftTab ?? false,
+      digits: opts.digits ?? 0,
+      arrows: opts.arrows ?? false,
+      enter: opts.enter ?? false,
+      esc: opts.esc ?? false,
+      trigger: opts.trigger,
+    });
+  }
+
+  armSuggestion(digits: number = 0): void {
+    this.arm({
       tab: true,
       shiftTab: true,
-      digits: 0,
-      arrows: false,
-      enter: false,
+      digits,
       esc: true,
     });
   }

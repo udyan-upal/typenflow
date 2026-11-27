@@ -243,6 +243,27 @@ export default function App() {
                 onChange={(v) => void patchSettings({ tabAcceptsWholeLine: v })}
               />
 
+              <ToggleRow
+                label="Inline typo correction"
+                description="Show a quick fix pill (e.g. teh → the) and press Tab to replace."
+                checked={settings.typoFix}
+                onChange={(v) => void patchSettings({ typoFix: v })}
+              />
+
+              <ToggleRow
+                label="Word alternatives (1–5)"
+                description="Show numbered word completions while typing mid-word."
+                checked={settings.alternatives}
+                onChange={(v) => void patchSettings({ alternatives: v })}
+              />
+
+              <ToggleRow
+                label="Emoji picker (:)"
+                description="Type :shortcode (e.g. :fire) to pick emojis with 1–5, Tab, or Enter."
+                checked={settings.emoji}
+                onChange={(v) => void patchSettings({ emoji: v })}
+              />
+
               <div className="flex items-center justify-between gap-4 border-t border-zinc-200 pt-4 dark:border-zinc-800">
                 <div>
                   <div className="text-sm font-medium">Suggestion length</div>
@@ -379,10 +400,13 @@ export default function App() {
               <h1 className="text-base font-semibold">Shortcuts</h1>
               <div className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white text-xs dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
                 {[
-                  ['Tab', settings.tabAcceptsWholeLine ? 'Accept whole suggestion' : 'Accept next word'],
+                  ['Tab', settings.tabAcceptsWholeLine ? 'Accept whole suggestion / apply typo fix' : 'Accept next word / apply typo fix'],
                   ['` (Backtick)', 'Accept whole suggestion'],
                   ['Shift + Tab', 'Accept whole suggestion'],
-                  ['Esc', 'Dismiss current suggestion'],
+                  ['1 – 5', 'Pick word alternative or emoji'],
+                  [':shortcode', 'Open emoji picker (e.g. :fire, :rocket)'],
+                  ['↑ / ↓ / Enter', 'Navigate and insert emoji'],
+                  ['Esc', 'Dismiss suggestion, typo pill, or picker'],
                 ].map(([keys, desc]) => (
                   <div key={keys} className="flex items-center justify-between px-4 py-3">
                     <span className="text-zinc-600 dark:text-zinc-300">{desc}</span>

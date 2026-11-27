@@ -55,7 +55,15 @@ function createOverlayWindow(): BrowserWindow {
 function renderOverlay(payload: OverlayRenderPayload): void {
   if (!overlayWin || overlayWin.isDestroyed()) return;
 
-  if (payload.hidden || !payload.text || !payload.caret) {
+  const hasContent =
+    !payload.hidden &&
+    Boolean(payload.caret) &&
+    (Boolean(payload.text) ||
+      Boolean(payload.typo) ||
+      (payload.emojis && payload.emojis.length > 0) ||
+      (payload.alternatives && payload.alternatives.length > 0));
+
+  if (!hasContent || !payload.caret) {
     overlayWin.webContents.send('overlay:render', { hidden: true });
     overlayWin.hide();
     return;
@@ -63,62 +71,103 @@ function renderOverlay(payload: OverlayRenderPayload): void {
 
   const caret = payload.caret;
   const field = payload.field;
+  const mode = payload.mode ?? 'ghost';
   const display = screen.getDisplayNearestPoint({
     x: Math.round(caret.x),
     y: Math.round(caret.y),
   });
   const workArea = display.workArea;
 
-  const screenSpaceRight = workArea.x + workArea.width - caret.x - 12;
-  let availableRight = screenSpaceRight;
-
-  if (
-    field &&
-    field.w > 40 &&
-    caret.x >= field.x - 4 &&
-    caret.x <= field.x + field.w + 4
-  ) {
-    const fieldSpaceRight = field.x + field.w - caret.x - 10;
-    availableRight = Math.min(screenSpaceRight, fieldSpaceRight);
-  }
-
-  const MIN_INLINE_WIDTH = 140;
   let placement: 'inline' | 'pill' = 'inline';
-  let winWidth: number;
-  let winHeight: number;
-  let x: number;
-  let y: number;
+  let winWidth = 360;
+  let winHeight = 36;
+  let x = Math.round(caret.x);
+  let y = Math.round(caret.y + caret.h + 4);
 
-  if (availableRight >= MIN_INLINE_WIDTH) {
-    // Inline right at the caret — NEVER shift x left over the user's typed text
-    placement = 'inline';
-    winWidth = Math.min(560, Math.floor(availableRight));
-    winHeight = Math.max(28, Math.round(caret.h) + 12);
-    x = Math.round(caret.x);
-    y = Math.round(caret.y - 2);
-    y = Math.max(workArea.y, Math.min(y, workArea.y + workArea.height - winHeight));
-  } else {
-    // Caret is near the right edge of the text box or screen: show a clean pill below the caret
-    placement = 'pill';
-    winWidth = Math.min(420, workArea.width - 24);
-    winHeight = Math.max(34, Math.round(caret.h) + 18);
-    const rightAnchor =
-      field && field.w > 40
-        ? Math.min(workArea.x + workArea.width - 12, Math.round(field.x + field.w))
-        : Math.round(caret.x);
-    x = Math.max(workArea.x + 12, Math.min(rightAnchor - winWidth, workArea.x + workArea.width - winWidth - 12));
+  const placeBelowCaret = (w: number, h: number) => {
+    winWidth = Math.min(w, workArea.width - 24);
+    winHeight = h;
+    x = Math.max(
+      workArea.x + 12,
+      Math.min(Math.round(caret.x), workArea.x + workArea.width - winWidth - 12)
+    );
     const belowY = Math.round(caret.y + caret.h + 4);
     const aboveY = Math.round(caret.y - winHeight - 4);
     y =
       belowY + winHeight <= workArea.y + workArea.height
         ? belowY
         : Math.max(workArea.y, aboveY);
+  };
+
+  if (mode === 'emoji') {
+    placement = 'pill';
+    const rows = payload.emojis?.length ?? 1;
+    placeBelowCaret(250, rows * 30 + 16);
+  } else if (mode === 'typo') {
+    placement = 'pill';
+    placeBelowCaret(300, 38);
+  } else {
+    const hasAlts = Boolean(payload.alternatives && payload.alternatives.length > 0);
+    const hasText = Boolean(payload.text);
+
+    if (!hasText && hasAlts) {
+      placement = 'pill';
+      placeBelowCaret(440, 36);
+    } else {
+      const screenSpaceRight = workArea.x + workArea.width - caret.x - 12;
+      let availableRight = screenSpaceRight;
+
+      if (
+        field &&
+        field.w > 40 &&
+        caret.x >= field.x - 4 &&
+        caret.x <= field.x + field.w + 4
+      ) {
+        const fieldSpaceRight = field.x + field.w - caret.x - 10;
+        availableRight = Math.min(screenSpaceRight, fieldSpaceRight);
+      }
+
+      const MIN_INLINE_WIDTH = 140;
+      if (availableRight >= MIN_INLINE_WIDTH) {
+        placement = 'inline';
+        winWidth = Math.min(560, Math.floor(availableRight));
+        winHeight = Math.max(28, Math.round(caret.h) + 12) + (hasAlts ? 34 : 0);
+        x = Math.round(caret.x);
+        y = Math.round(caret.y - 2);
+        y = Math.max(workArea.y, Math.min(y, workArea.y + workArea.height - winHeight));
+      } else {
+        placement = 'pill';
+        const pillW = Math.min(420, workArea.width - 24);
+        const pillH = Math.max(34, Math.round(caret.h) + 18) + (hasAlts ? 34 : 0);
+        const rightAnchor =
+          field && field.w > 40
+            ? Math.min(workArea.x + workArea.width - 12, Math.round(field.x + field.w))
+            : Math.round(caret.x);
+        winWidth = pillW;
+        winHeight = pillH;
+        x = Math.max(
+          workArea.x + 12,
+          Math.min(rightAnchor - winWidth, workArea.x + workArea.width - winWidth - 12)
+        );
+        const belowY = Math.round(caret.y + caret.h + 4);
+        const aboveY = Math.round(caret.y - winHeight - 4);
+        y =
+          belowY + winHeight <= workArea.y + workArea.height
+            ? belowY
+            : Math.max(workArea.y, aboveY);
+      }
+    }
   }
 
   overlayWin.setBounds({ x, y, width: winWidth, height: winHeight }, false);
   overlayWin.webContents.send('overlay:render', {
     hidden: false,
-    text: payload.text,
+    mode,
+    text: payload.text ?? '',
+    alternatives: payload.alternatives ?? [],
+    typo: payload.typo ?? null,
+    emojis: payload.emojis ?? [],
+    selectedEmojiIndex: payload.selectedEmojiIndex ?? 0,
     font: payload.font ?? null,
     caret,
     ghostColor: payload.ghostColor ?? 'auto',
@@ -312,7 +361,7 @@ app.whenReady().then(() => {
         suggestionEngine.handleMouseOrFocus();
         break;
       case 'key':
-        suggestionEngine.handleKey(msg.k);
+        suggestionEngine.handleKey(msg.k, msg.n);
         updateTray();
         break;
       default:
