@@ -1,8 +1,13 @@
 {
-  "name": "type-assist",
+  "name": "typenflow",
   "version": "1.0.0",
   "description": "Hello World Electron app",
+  "author": {
+    "name": "udyan-upal",
+    "url": "https://github.com/udyan-upal"
+  },
   "main": "main.js",
+  "packageManager": "pnpm@12.3.4",
   "scripts": {
     "start": "electron ."
   },
