@@ -14,6 +14,7 @@ export interface CompletionRequest {
     bundleId: string;
     name: string;
     kind: AppKind;
+    windowTitle?: string;
   };
   partialWord: string;
   length: SuggestionLength;

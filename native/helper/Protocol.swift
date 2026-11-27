@@ -47,6 +47,7 @@ struct ContextMessage: Encodable {
     let t = "ctx"
     let seq: Int
     let bundleId: String
+    let windowTitle: String
     let role: String
     let subrole: String
     let desc: String

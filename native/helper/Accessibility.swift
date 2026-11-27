@@ -248,11 +248,13 @@ final class AccessibilityMonitor {
 
         let fontInfo = resolveFontInfo(element: element, caretLoc: caretLoc)
         let spellResult = spelling.analyze(before: cleanBefore)
+        let windowTitle = getFocusedWindowTitle(pid: frontApp.processIdentifier)
 
         seq += 1
         let msg = ContextMessage(
             seq: seq,
             bundleId: bundleId,
+            windowTitle: windowTitle,
             role: role,
             subrole: subrole,
             desc: desc,
@@ -270,6 +272,17 @@ final class AccessibilityMonitor {
     }
 
     // MARK: - AX Helpers
+
+    private func getFocusedWindowTitle(pid: pid_t) -> String {
+        let appEl = AXUIElementCreateApplication(pid)
+        var winVal: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(appEl, kAXFocusedWindowAttribute as CFString, &winVal) == .success,
+              let win = winVal else {
+            return ""
+        }
+        let winEl = win as! AXUIElement
+        return copyStringAttr(winEl, kAXTitleAttribute) ?? ""
+    }
 
     private func getFocusedElement(pid: pid_t) -> AXUIElement? {
         let systemWide = AXUIElementCreateSystemWide()

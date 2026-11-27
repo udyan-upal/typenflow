@@ -86,6 +86,22 @@ describe('postProcessSuggestion', () => {
     const out = postProcessSuggestion('thanks for the update', 'Hey, thanks for the ', 'medium');
     expect(out).toBe('');
   });
+
+  it('capitalizes first letter after a full stop, exclamation, or question mark', () => {
+    expect(postProcessSuggestion('it helps us grow', 'Used with purpose. ', 'medium')).toBe(
+      'It helps us grow'
+    );
+    expect(postProcessSuggestion('great idea', 'Really? ', 'short')).toBe('Great idea');
+    expect(postProcessSuggestion('let us ship it', 'Done! ', 'medium')).toBe('Let us ship it');
+  });
+
+  it('drops duplicate last word like commit -> commit and trims echoed last word', () => {
+    expect(postProcessSuggestion('commit', 'commit', 'medium')).toBe('');
+    expect(postProcessSuggestion(' commit', 'commit', 'medium')).toBe('');
+    expect(postProcessSuggestion('commit now', 'commit', 'medium')).toBe(' now');
+    expect(postProcessSuggestion(' commit now', 'commit', 'medium')).toBe(' now');
+    expect(postProcessSuggestion('commit the changes', 'comm', 'medium')).toBe('it the changes');
+  });
 });
 
 describe('accept & type-through', () => {

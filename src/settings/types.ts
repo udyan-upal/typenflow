@@ -2,11 +2,13 @@ export type EngineId = 'apple' | 'gemma-mlx';
 export type SuggestionLength = 'short' | 'medium' | 'sentence';
 export type CodeEditorMode = 'off' | 'chat_only' | 'everywhere';
 export type AppRuleMode = 'auto' | 'on' | 'off' | 'chat_only' | 'agent_only';
+export type GhostColorPreset = 'auto' | 'mist' | 'sky' | 'lavender';
 
 export interface AppSettings {
   engine: EngineId;
   enabled: boolean;
   length: SuggestionLength;
+  ghostColor: GhostColorPreset;
   tabAcceptsWholeLine: boolean;
   debounceMs: number;
   typoFix: boolean;

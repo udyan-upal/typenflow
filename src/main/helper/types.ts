@@ -32,6 +32,7 @@ export interface HelperContext {
   t: 'ctx';
   seq: number;
   bundleId: string;
+  windowTitle?: string;
   role: string;
   subrole: string;
   desc: string;

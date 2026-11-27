@@ -7,11 +7,12 @@ import FoundationModels
 final class AppleModelService: @unchecked Sendable {
     private let lock = NSLock()
     private var activeTasks: [String: Task<Void, Never>] = [:]
-    private var requestCount = 0
     private var cachedInstructions: String?
 
     #if canImport(FoundationModels)
-    private var sessionStorage: AnyObject?
+    /// Prewarmed clean standby session so every completion starts with an empty
+    /// transcript (no stale echoes from previous requests) without paying cold-start cost.
+    private var standbySession: AnyObject?
     #endif
 
     func availabilityString() -> String {
@@ -38,8 +39,13 @@ final class AppleModelService: @unchecked Sendable {
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
             guard SystemLanguageModel.default.availability == .available else { return }
-            let session = getOrCreateSession(instructions: instructions ?? cachedInstructions)
+            let resolved = instructions ?? cachedInstructions ?? defaultInstructions
+            let session = LanguageModelSession(model: .default, instructions: resolved)
             session.prewarm()
+            lock.lock()
+            standbySession = session
+            cachedInstructions = resolved
+            lock.unlock()
         }
         #endif
     }
@@ -57,7 +63,10 @@ final class AppleModelService: @unchecked Sendable {
             let task = Task { [weak self] in
                 guard let self else { return }
                 do {
-                    let session = self.getOrCreateSession(instructions: instructions)
+                    let session = self.takeCleanSession(instructions: instructions)
+                    // Immediately prewarm a fresh standby session for the next keystroke pause
+                    self.replenishStandby(instructions: instructions)
+
                     let options = GenerationOptions(
                         temperature: temperature,
                         maximumResponseTokens: maxTokens
@@ -109,27 +118,33 @@ final class AppleModelService: @unchecked Sendable {
         lock.unlock()
     }
 
+    private let defaultInstructions =
+        "You are an inline autocomplete engine. Continue the user text directly from the cursor. Output ONLY the continuation."
+
     #if canImport(FoundationModels)
     @available(macOS 26.0, *)
-    private func getOrCreateSession(instructions: String?) -> LanguageModelSession {
+    private func takeCleanSession(instructions: String) -> LanguageModelSession {
         lock.lock()
         defer { lock.unlock() }
 
-        let needsFresh = sessionStorage == nil
-            || requestCount >= 8
-            || (instructions != nil && instructions != cachedInstructions)
-
-        if needsFresh {
-            let resolvedInstructions = instructions ?? "You are an autocomplete engine. Continue the user's text from the cursor. Output ONLY the continuation."
-            let session = LanguageModelSession(model: .default, instructions: resolvedInstructions)
-            sessionStorage = session
-            cachedInstructions = resolvedInstructions
-            requestCount = 1
-            return session
+        if let standby = standbySession as? LanguageModelSession,
+           cachedInstructions == instructions {
+            standbySession = nil
+            return standby
         }
 
-        requestCount += 1
-        return sessionStorage as! LanguageModelSession
+        cachedInstructions = instructions
+        return LanguageModelSession(model: .default, instructions: instructions)
+    }
+
+    @available(macOS 26.0, *)
+    private func replenishStandby(instructions: String) {
+        let next = LanguageModelSession(model: .default, instructions: instructions)
+        next.prewarm()
+        lock.lock()
+        standbySession = next
+        cachedInstructions = instructions
+        lock.unlock()
     }
     #endif
 }

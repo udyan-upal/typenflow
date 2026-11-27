@@ -3,6 +3,7 @@ import { runInTransaction, type SqliteDb } from '../index';
 export type EngineId = 'apple' | 'gemma-mlx';
 export type SuggestionLength = 'short' | 'medium' | 'sentence';
 export type CodeEditorMode = 'off' | 'chat_only' | 'everywhere';
+export type GhostColorPreset = 'auto' | 'mist' | 'sky' | 'lavender';
 
 export interface BatterySettings {
   onRequestOnly: boolean;
@@ -13,6 +14,7 @@ export interface AppSettings {
   engine: EngineId;
   enabled: boolean;
   length: SuggestionLength;
+  ghostColor: GhostColorPreset;
   tabAcceptsWholeLine: boolean;
   debounceMs: number;
   typoFix: boolean;
@@ -33,6 +35,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   engine: 'apple',
   enabled: true,
   length: 'medium',
+  ghostColor: 'auto',
   tabAcceptsWholeLine: false,
   debounceMs: 60,
   typoFix: true,

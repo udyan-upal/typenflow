@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { EventsRepo } from '../db/repos/events';
-import type { AppSettings, SettingsRepo } from '../db/repos/settings';
+import type { AppSettings, GhostColorPreset, SettingsRepo } from '../db/repos/settings';
 import type { CompletionEngine } from '../engines/types';
 import type { HelperBridge } from '../helper/HelperBridge';
 import type { HelperContext } from '../helper/types';
@@ -16,6 +16,7 @@ export interface OverlayRenderPayload {
   text?: string;
   caret?: HelperContext['caret'];
   font?: HelperContext['font'];
+  ghostColor?: GhostColorPreset;
 }
 
 export class SuggestionEngine {
@@ -228,7 +229,12 @@ export class SuggestionEngine {
     const req = {
       before: ctx.before,
       after: ctx.after,
-      app: { bundleId: ctx.bundleId, name: appName, kind: appKind },
+      app: {
+        bundleId: ctx.bundleId,
+        name: appName,
+        kind: appKind,
+        windowTitle: ctx.windowTitle || '',
+      },
       partialWord: extractPartialWord(ctx.before),
       length: settings.length,
       personal: {
@@ -279,11 +285,13 @@ export class SuggestionEngine {
   }
 
   private showSuggestion(ctx: HelperContext, text: string): void {
+    const ghostColor = this.settingsRepo.get('ghostColor');
     this.onOverlay({
       hidden: false,
       text,
       caret: ctx.caret,
       font: ctx.font,
+      ghostColor,
     });
     this.helper.armSuggestion();
   }

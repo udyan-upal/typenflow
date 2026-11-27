@@ -82,6 +82,7 @@ function renderOverlay(payload: OverlayRenderPayload): void {
     text: payload.text,
     font: payload.font ?? null,
     caret,
+    ghostColor: payload.ghostColor ?? 'auto',
   });
   overlayWin.showInactive();
 }

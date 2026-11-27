@@ -3,14 +3,28 @@ import type {
   AppRule,
   AppRuleMode,
   AppSettings,
+  GhostColorPreset,
   HelperStatus,
   StatsSummary,
   SuggestionLength,
 } from './types';
 
-type Tab = 'general' | 'apps' | 'shortcuts' | 'stats' | 'diagnostics';
+const GHOST_COLORS: Array<{
+  id: GhostColorPreset;
+  label: string;
+  swatch: string;
+  preview: string;
+}> = [
+  { id: 'auto', label: 'Auto', swatch: '#a1a1aa', preview: 'rgba(120, 120, 128, 0.55)' },
+  { id: 'mist', label: 'Soft Mist', swatch: '#9CA3AF', preview: 'rgba(156, 163, 175, 0.72)' },
+  { id: 'sky', label: 'Sky Whisper', swatch: '#7DD3FC', preview: 'rgba(125, 211, 252, 0.76)' },
+  { id: 'lavender', label: 'Lavender Haze', swatch: '#C4B5FD', preview: 'rgba(196, 181, 253, 0.78)' },
+];
+
+type Tab = 'onboarding' | 'general' | 'apps' | 'shortcuts' | 'stats' | 'diagnostics';
 
 const TABS: Array<{ id: Tab; label: string }> = [
+  { id: 'onboarding', label: 'Onboarding' },
   { id: 'general', label: 'General' },
   { id: 'apps', label: 'Apps' },
   { id: 'shortcuts', label: 'Shortcuts' },
@@ -19,13 +33,12 @@ const TABS: Array<{ id: Tab; label: string }> = [
 ];
 
 export default function App() {
-  const initialView =
+  const initialTab: Tab =
     new URLSearchParams(window.location.search).get('view') === 'onboarding'
       ? 'onboarding'
-      : 'settings';
+      : 'general';
 
-  const [view, setView] = useState<'settings' | 'onboarding'>(initialView);
-  const [tab, setTab] = useState<Tab>('general');
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [status, setStatus] = useState<HelperStatus | null>(null);
   const [apps, setApps] = useState<AppRule[]>([]);
@@ -52,7 +65,7 @@ export default function App() {
       setStatus((prev) => ({ ...(prev ?? next), ...next }));
     });
     const offNav = window.typenflow.onNavigate((nextView) => {
-      setView(nextView === 'onboarding' ? 'onboarding' : 'settings');
+      setTab(nextView === 'onboarding' ? 'onboarding' : 'general');
       void loadAll();
     });
     return () => {
@@ -84,112 +97,12 @@ export default function App() {
     );
   }
 
-  if (view === 'onboarding') {
-    return (
-      <div className="flex h-screen flex-col">
-        <div className="titlebar-drag h-9 shrink-0 border-b border-zinc-200/80 dark:border-zinc-800" />
-        <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-5 overflow-y-auto p-6">
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight">Welcome to typenflow</h1>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-              100% local, system-wide AI autocomplete for macOS. No text leaves your Mac.
-            </p>
-          </div>
-
-          <section className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <h2 className="text-sm font-medium">1. Accessibility permission</h2>
-                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                  Required to read the focused text field, position ghost text, and capture Tab.
-                </p>
-              </div>
-              {status.trusted ? (
-                <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                  Granted
-                </span>
-              ) : (
-                <button
-                  onClick={() => void window.typenflow.promptAccessibility()}
-                  className="rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
-                >
-                  Grant Permission
-                </button>
-              )}
-            </div>
-          </section>
-
-          <section className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <h2 className="text-sm font-medium">2. Apple on-device model</h2>
-                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                  {status.fm === 'available'
-                    ? 'Apple Intelligence is ready on this Mac (macOS ' + status.macos + ').'
-                    : `Status: ${status.fm}. Turn on Apple Intelligence in System Settings.`}
-                </p>
-              </div>
-              {status.fm === 'available' ? (
-                <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                  Ready
-                </span>
-              ) : (
-                <button
-                  onClick={() => void window.typenflow.openAppleIntelligence()}
-                  className="rounded-md border border-zinc-300 px-3 py-1.5 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
-                >
-                  Open System Settings
-                </button>
-              )}
-            </div>
-          </section>
-
-          <section className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-            <h2 className="text-sm font-medium">3. Try it out</h2>
-            <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-              Type a sentence below and pause briefly. Press <kbd className="rounded border px-1">Tab</kbd> for
-              next word, <kbd className="rounded border px-1">`</kbd> or{' '}
-              <kbd className="rounded border px-1">Shift+Tab</kbd> for the whole suggestion, or{' '}
-              <kbd className="rounded border px-1">Esc</kbd> to dismiss.
-            </p>
-            <textarea
-              rows={3}
-              placeholder="Thanks for sending over the..."
-              className="mt-2.5 w-full rounded-md border border-zinc-200 bg-zinc-50 p-2.5 text-sm outline-none focus:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-950"
-            />
-          </section>
-
-          <div className="mt-auto flex items-center justify-between pt-2">
-            <span className="text-xs text-zinc-500">
-              Tip: In Google Docs, enable Tools → Accessibility → Screen reader support.
-            </span>
-            <button
-              onClick={async () => {
-                await patchSettings({ onboardingDone: true });
-                setView('settings');
-              }}
-              className="rounded-md bg-zinc-900 px-4 py-2 text-xs font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
-            >
-              Finish Setup
-            </button>
-          </div>
-        </main>
-      </div>
-    );
-  }
-
   return (
     <div className="flex h-screen flex-col">
       <header className="titlebar-drag flex h-11 shrink-0 items-center justify-between border-b border-zinc-200 bg-white/70 pl-20 pr-4 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/70">
         <span className="text-xs font-semibold tracking-wide text-zinc-600 dark:text-zinc-300">
           typenflow
         </span>
-        <button
-          onClick={() => setView('onboarding')}
-          className="titlebar-no-drag text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
-        >
-          Onboarding
-        </button>
       </header>
 
       <div className="flex min-h-0 flex-1">
@@ -213,6 +126,98 @@ export default function App() {
         </nav>
 
         <main className="flex-1 overflow-y-auto p-6">
+          {tab === 'onboarding' && (
+            <div className="max-w-xl space-y-5">
+              <div>
+                <h1 className="text-base font-semibold tracking-tight">Welcome to typenflow</h1>
+                <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                  100% local, system-wide AI autocomplete for macOS. No text leaves your Mac.
+                </p>
+              </div>
+
+              <section className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <h2 className="text-sm font-medium">1. Accessibility permission</h2>
+                    <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                      Required to read the focused text field, position ghost text, and capture Tab.
+                    </p>
+                  </div>
+                  {status.trusted ? (
+                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                      Granted
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => void window.typenflow.promptAccessibility()}
+                      className="rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+                    >
+                      Grant Permission
+                    </button>
+                  )}
+                </div>
+              </section>
+
+              <section className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <h2 className="text-sm font-medium">2. Apple on-device model</h2>
+                    <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                      {status.fm === 'available'
+                        ? 'Apple Intelligence is ready on this Mac (macOS ' + status.macos + ').'
+                        : `Status: ${status.fm}. Turn on Apple Intelligence in System Settings.`}
+                    </p>
+                  </div>
+                  {status.fm === 'available' ? (
+                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                      Ready
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => void window.typenflow.openAppleIntelligence()}
+                      className="rounded-md border border-zinc-300 px-3 py-1.5 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+                    >
+                      Open System Settings
+                    </button>
+                  )}
+                </div>
+              </section>
+
+              <section className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                <h2 className="text-sm font-medium">3. Try it out</h2>
+                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                  Type a sentence below and pause briefly. Press{' '}
+                  <kbd className="rounded border px-1">Tab</kbd> for next word,{' '}
+                  <kbd className="rounded border px-1">`</kbd> or{' '}
+                  <kbd className="rounded border px-1">Shift+Tab</kbd> for the whole suggestion, or{' '}
+                  <kbd className="rounded border px-1">Esc</kbd> to dismiss.
+                </p>
+                <textarea
+                  rows={3}
+                  placeholder="Thanks for sending over the..."
+                  className="mt-2.5 w-full rounded-md border border-zinc-200 bg-zinc-50 p-2.5 text-sm outline-none focus:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-950"
+                />
+              </section>
+
+              <div className="flex items-center justify-between pt-1">
+                <span className="text-xs text-zinc-500">
+                  Tip: In Google Docs, enable Tools → Accessibility → Screen reader support.
+                </span>
+                {!settings.onboardingDone && (
+                  <button
+                    onClick={async () => {
+                      await patchSettings({ onboardingDone: true });
+                      setTab('general');
+                    }}
+                    className="rounded-md bg-zinc-900 px-4 py-2 text-xs font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+                  >
+                    Finish Setup
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
           {tab === 'general' && (
             <div className="max-w-lg space-y-5">
               <h1 className="text-base font-semibold">General</h1>
@@ -252,6 +257,49 @@ export default function App() {
                   <option value="medium">Medium</option>
                   <option value="sentence">Sentence</option>
                 </select>
+              </div>
+
+              <div className="space-y-2.5 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+                <div>
+                  <div className="text-sm font-medium">Ghost text color</div>
+                  <div className="text-xs text-zinc-500">
+                    Pick a light tint for inline suggestions or match the active app automatically.
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {GHOST_COLORS.map((c) => {
+                    const active = (settings.ghostColor ?? 'auto') === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => void patchSettings({ ghostColor: c.id })}
+                        className={`inline-flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs font-medium transition ${
+                          active
+                            ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900'
+                            : 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800'
+                        }`}
+                      >
+                        <span
+                          className="h-3 w-3 rounded-full border border-black/15"
+                          style={{ backgroundColor: c.swatch }}
+                        />
+                        {c.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-xs dark:border-zinc-800 dark:bg-zinc-900">
+                  <span>Thanks for sending over the</span>
+                  <span
+                    style={{
+                      color:
+                        GHOST_COLORS.find((c) => c.id === (settings.ghostColor ?? 'auto'))?.preview,
+                    }}
+                  >
+                    {' '}updated report today
+                  </span>
+                </div>
               </div>
 
               <div className="flex items-center justify-between gap-4 border-t border-zinc-200 pt-4 dark:border-zinc-800">

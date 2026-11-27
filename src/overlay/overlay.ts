@@ -1,9 +1,18 @@
+type GhostColorPreset = 'auto' | 'mist' | 'sky' | 'lavender';
+
 interface RenderPayload {
   hidden?: boolean;
   text?: string;
   caret?: { x: number; y: number; w: number; h: number };
   font?: { size: number; family: string; color?: [number, number, number] } | null;
+  ghostColor?: GhostColorPreset;
 }
+
+const GHOST_PRESET_COLORS: Record<Exclude<GhostColorPreset, 'auto'>, string> = {
+  mist: 'rgba(156, 163, 175, 0.72)',
+  sky: 'rgba(125, 211, 252, 0.76)',
+  lavender: 'rgba(196, 181, 253, 0.78)',
+};
 
 declare global {
   interface Window {
@@ -44,7 +53,10 @@ window.overlayAPI.onRender((payload) => {
     span.style.fontFamily = `"${payload.font.family}", -apple-system, BlinkMacSystemFont, sans-serif`;
   }
 
-  if (payload.font && Array.isArray(payload.font.color) && payload.font.color.length >= 3) {
+  const preset = payload.ghostColor ?? 'auto';
+  if (preset !== 'auto' && preset in GHOST_PRESET_COLORS) {
+    span.style.color = GHOST_PRESET_COLORS[preset];
+  } else if (payload.font && Array.isArray(payload.font.color) && payload.font.color.length >= 3) {
     const [r, g, b] = payload.font.color.map((c) => Math.round(Math.max(0, Math.min(1, c)) * 255));
     span.style.color = `rgba(${r}, ${g}, ${b}, 0.42)`;
   }
