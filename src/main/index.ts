@@ -438,6 +438,9 @@ app.whenReady().then(async () => {
       case 'typing':
         suggestionEngine.handleTyping();
         break;
+      case 'scroll':
+        suggestionEngine.dismiss('none');
+        break;
       case 'mouse':
       case 'focus':
         suggestionEngine.handleMouseOrFocus();

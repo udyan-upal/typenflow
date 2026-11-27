@@ -10,6 +10,10 @@ struct ArmedKeys {
     var esc: Bool = false
     var trigger: Bool = false
 
+    var hasActiveOverlay: Bool {
+        tab || shiftTab || digits > 0 || arrows || enter || esc
+    }
+
     mutating func disarmAll() {
         tab = false
         shiftTab = false
@@ -25,6 +29,7 @@ final class EventTapManager {
     private var eventTap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
     private var armed = ArmedKeys()
+    private var lastScrollEmitTime: TimeInterval = 0
     private let onTyping: () -> Void
     private let onMouse: () -> Void
 
@@ -56,8 +61,10 @@ final class EventTapManager {
 
         let mask: CGEventMask =
             (1 << CGEventType.keyDown.rawValue) |
+            (1 << CGEventType.leftMouseDown.rawValue) |
             (1 << CGEventType.leftMouseUp.rawValue) |
-            (1 << CGEventType.rightMouseUp.rawValue)
+            (1 << CGEventType.rightMouseUp.rawValue) |
+            (1 << CGEventType.scrollWheel.rawValue)
 
         let refcon = Unmanaged.passUnretained(self).toOpaque()
         guard let tap = CGEvent.tapCreate(
@@ -88,6 +95,27 @@ final class EventTapManager {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             if let tap = eventTap {
                 CGEvent.tapEnable(tap: tap, enable: true)
+            }
+            return Unmanaged.passUnretained(event)
+        }
+
+        if type == .scrollWheel {
+            let now = ProcessInfo.processInfo.systemUptime
+            let hadOverlay = armed.hasActiveOverlay
+            if hadOverlay {
+                armed.disarmAll()
+            }
+            if hadOverlay || (now - lastScrollEmitTime) >= 0.15 {
+                lastScrollEmitTime = now
+                JSONLEmitter.shared.send(SimpleEventMessage(t: "scroll"))
+            }
+            return Unmanaged.passUnretained(event)
+        }
+
+        if type == .leftMouseDown {
+            if armed.hasActiveOverlay {
+                armed.disarmAll()
+                JSONLEmitter.shared.send(SimpleEventMessage(t: "scroll"))
             }
             return Unmanaged.passUnretained(event)
         }

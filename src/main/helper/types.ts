@@ -63,6 +63,7 @@ export type HelperMessage =
   | { t: 'typing'; code: number; cmd: boolean }
   | { t: 'key'; k: 'tab' | 'shifttab' | 'grave' | 'digit' | 'up' | 'down' | 'enter' | 'esc' | 'trigger'; n?: number }
   | { t: 'mouse' }
+  | { t: 'scroll' }
   | { t: 'focus' }
   | { t: 'inserted'; len: number }
   | { t: 'fm.delta'; id: string; text: string }
