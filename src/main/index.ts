@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, Tray, nativeImage, screen } from 'electron';
+import { app, BrowserWindow, Menu, Tray, nativeImage, nativeTheme, screen } from 'electron';
 import path from 'node:path';
 import { openDatabase } from './db';
 import { AppRulesRepo } from './db/repos/appRules';
@@ -219,6 +219,7 @@ app.whenReady().then(() => {
 
   const db = openDatabase();
   const settingsRepo = new SettingsRepo(db);
+  nativeTheme.themeSource = settingsRepo.get('theme');
   const appRulesRepo = new AppRulesRepo(db);
   const eventsRepo = new EventsRepo(db);
   const appRules = new AppRulesService(appRulesRepo);

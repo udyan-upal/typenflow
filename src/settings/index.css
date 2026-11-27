@@ -1,9 +1,152 @@
 @import "tailwindcss";
 
+/* ============================================================================
+   typenflow — Porcelain & Burnished Bronze Design System (Light & Dark)
+   ============================================================================ */
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+  --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root,
+[data-theme="light"] {
+  --window-bg: #F6F4EF;
+  --sidebar-bg: #EFECE5;
+  --surface: #FCFBF8;
+  --surface-subtle: #F1EEE7;
+  --surface-hover: #E9E5DC;
+  --border: rgba(24, 23, 21, 0.09);
+  --border-strong: rgba(24, 23, 21, 0.16);
+
+  --text-primary: #181715;
+  --text-secondary: #635E56;
+  --text-tertiary: #948E84;
+
+  --accent: #B8865B;
+  --accent-hover: #A37349;
+  --accent-soft: rgba(184, 134, 91, 0.14);
+  --accent-text: #8F623B;
+
+  --success: #2F7D4C;
+  --success-soft: rgba(47, 125, 76, 0.12);
+
+  --toggle-off: #D9D4C9;
+  --toggle-on: #B8865B;
+  --toggle-knob: #FFFFFF;
+
+  --kbd-bg: #FCFBF8;
+  --kbd-border: rgba(24, 23, 21, 0.15);
+  --kbd-shadow: 0 1px 0 rgba(24, 23, 21, 0.1);
+}
+
+[data-theme="dark"] {
+  --window-bg: #121110;
+  --sidebar-bg: #181614;
+  --surface: #1D1B18;
+  --surface-subtle: #25221E;
+  --surface-hover: #2C2924;
+  --border: rgba(245, 243, 238, 0.08);
+  --border-strong: rgba(245, 243, 238, 0.16);
+
+  --text-primary: #F5F3EE;
+  --text-secondary: #A6A096;
+  --text-tertiary: #756F66;
+
+  --accent: #CFA072;
+  --accent-hover: #DCB288;
+  --accent-soft: rgba(207, 160, 114, 0.16);
+  --accent-text: #E2BA91;
+
+  --success: #52C480;
+  --success-soft: rgba(82, 196, 128, 0.14);
+
+  --toggle-off: #332F2A;
+  --toggle-on: #CFA072;
+  --toggle-knob: #FFFFFF;
+
+  --kbd-bg: #26231F;
+  --kbd-border: rgba(245, 243, 238, 0.14);
+  --kbd-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--window-bg);
+  color: var(--text-primary);
+  transition: background-color 0.2s var(--ease-spring), color 0.2s var(--ease-spring);
+}
+
 .titlebar-drag {
   -webkit-app-region: drag;
 }
 
 .titlebar-no-drag {
   -webkit-app-region: no-drag;
+}
+
+/* Tactile macOS Pill Toggle Switch */
+.tf-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 38px;
+  height: 22px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.tf-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.tf-switch-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--toggle-off);
+  transition: background 0.2s var(--ease-spring);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+.tf-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--toggle-knob);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+  transition: transform 0.22s var(--ease-spring);
+}
+
+.tf-switch input:checked + .tf-switch-track {
+  background: var(--toggle-on);
+}
+
+.tf-switch input:checked ~ .tf-switch-knob {
+  transform: translateX(16px);
+}
+
+.tf-switch input:focus-visible + .tf-switch-track {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Tactile Keyboard Cap */
+.tf-kbd {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--kbd-bg);
+  border: 1px solid var(--kbd-border);
+  box-shadow: var(--kbd-shadow);
+  color: var(--text-primary);
 }

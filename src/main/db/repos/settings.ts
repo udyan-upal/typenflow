@@ -4,6 +4,7 @@ export type EngineId = 'apple' | 'gemma-mlx';
 export type SuggestionLength = 'short' | 'medium' | 'sentence';
 export type CodeEditorMode = 'off' | 'chat_only' | 'everywhere';
 export type GhostColorPreset = 'auto' | 'mist' | 'sky' | 'lavender';
+export type ThemeMode = 'system' | 'light' | 'dark';
 
 export interface BatterySettings {
   onRequestOnly: boolean;
@@ -15,6 +16,7 @@ export interface AppSettings {
   enabled: boolean;
   length: SuggestionLength;
   ghostColor: GhostColorPreset;
+  theme: ThemeMode;
   tabAcceptsWholeLine: boolean;
   debounceMs: number;
   typoFix: boolean;
@@ -36,6 +38,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   enabled: true,
   length: 'medium',
   ghostColor: 'auto',
+  theme: 'system',
   tabAcceptsWholeLine: false,
   debounceMs: 60,
   typoFix: true,

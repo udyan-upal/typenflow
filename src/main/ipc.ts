@@ -1,4 +1,4 @@
-import { app, ipcMain, shell } from 'electron';
+import { app, ipcMain, nativeTheme, shell } from 'electron';
 import type { AppRuleMode, AppRulesRepo } from './db/repos/appRules';
 import type { EventsRepo } from './db/repos/events';
 import type { AppSettings, SettingsRepo } from './db/repos/settings';
@@ -21,6 +21,9 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     const updated = settingsRepo.update(patch);
     if (typeof patch.launchAtLogin === 'boolean') {
       app.setLoginItemSettings({ openAtLogin: patch.launchAtLogin });
+    }
+    if (patch.theme === 'system' || patch.theme === 'light' || patch.theme === 'dark') {
+      nativeTheme.themeSource = patch.theme;
     }
     onSettingsChanged(updated);
     return updated;
