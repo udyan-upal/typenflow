@@ -43,6 +43,7 @@ export interface AppRule {
   mode: AppRuleMode;
   kind: string;
   record: boolean;
+  locked?: boolean;
   updatedAt: number;
 }
 

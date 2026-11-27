@@ -1,4 +1,4 @@
-import { runInTransaction, type SqliteDb } from '../index';
+import { type SqliteDb } from '../index';
 
 export type AppRuleMode = 'auto' | 'on' | 'off' | 'chat_only' | 'agent_only';
 export type AppKind =
@@ -17,6 +17,7 @@ export interface AppRule {
   mode: AppRuleMode;
   kind: AppKind;
   record: boolean;
+  locked?: boolean;
   updatedAt: number;
 }
 
@@ -29,49 +30,6 @@ export const PASSWORD_MANAGER_BUNDLE_IDS = new Set<string>([
   'ch.protonmail.pass',
   'com.keepassxc.keepassxc',
 ]);
-
-const SEEDED_RULES: Array<{
-  bundleId: string;
-  name: string;
-  mode: AppRuleMode;
-  kind: AppKind;
-  record: number;
-}> = [
-  // Password managers — always off
-  { bundleId: 'com.1password.1password', name: '1Password', mode: 'off', kind: 'other', record: 0 },
-  { bundleId: 'com.agilebits.onepassword7', name: '1Password 7', mode: 'off', kind: 'other', record: 0 },
-  { bundleId: 'com.bitwarden.desktop', name: 'Bitwarden', mode: 'off', kind: 'other', record: 0 },
-  { bundleId: 'com.apple.keychainaccess', name: 'Keychain Access', mode: 'off', kind: 'other', record: 0 },
-  { bundleId: 'com.dashlane.Dashlane', name: 'Dashlane', mode: 'off', kind: 'other', record: 0 },
-  { bundleId: 'ch.protonmail.pass', name: 'Proton Pass', mode: 'off', kind: 'other', record: 0 },
-  // Code editors — off by default
-  { bundleId: 'com.microsoft.VSCode', name: 'Visual Studio Code', mode: 'off', kind: 'code', record: 0 },
-  { bundleId: 'com.todesktop.230313mzl4w4u92', name: 'Cursor', mode: 'off', kind: 'code', record: 0 },
-  { bundleId: 'dev.zed.Zed', name: 'Zed', mode: 'off', kind: 'code', record: 0 },
-  { bundleId: 'com.jetbrains.intellij', name: 'IntelliJ IDEA', mode: 'off', kind: 'code', record: 0 },
-  { bundleId: 'com.jetbrains.WebStorm', name: 'WebStorm', mode: 'off', kind: 'code', record: 0 },
-  { bundleId: 'com.jetbrains.pycharm', name: 'PyCharm', mode: 'off', kind: 'code', record: 0 },
-  // Terminals — agent_only by default
-  { bundleId: 'com.apple.Terminal', name: 'Terminal', mode: 'agent_only', kind: 'terminal', record: 0 },
-  { bundleId: 'com.googlecode.iterm2', name: 'iTerm2', mode: 'agent_only', kind: 'terminal', record: 0 },
-  { bundleId: 'com.mitchellh.ghostty', name: 'Ghostty', mode: 'agent_only', kind: 'terminal', record: 0 },
-  { bundleId: 'dev.warp.Warp-Stable', name: 'Warp', mode: 'agent_only', kind: 'terminal', record: 0 },
-  { bundleId: 'com.github.wez.wezterm', name: 'WezTerm', mode: 'agent_only', kind: 'terminal', record: 0 },
-  { bundleId: 'net.kovidgoyal.kitty', name: 'kitty', mode: 'agent_only', kind: 'terminal', record: 0 },
-];
-
-export function seedDefaultAppRules(db: SqliteDb): void {
-  const insert = db.prepare(
-    `INSERT OR IGNORE INTO app_rules (bundle_id, name, mode, kind, record, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?)`
-  );
-  const now = Date.now();
-  runInTransaction(db, () => {
-    for (const r of SEEDED_RULES) {
-      insert.run(r.bundleId, r.name, r.mode, r.kind, r.record, now);
-    }
-  });
-}
 
 export class AppRulesRepo {
   constructor(private readonly db: SqliteDb) {}
@@ -91,9 +49,10 @@ export class AppRulesRepo {
     return rows.map((r) => ({
       bundleId: r.bundle_id,
       name: r.name ?? r.bundle_id,
-      mode: r.mode,
+      mode: PASSWORD_MANAGER_BUNDLE_IDS.has(r.bundle_id) ? 'off' : r.mode,
       kind: r.kind ?? 'other',
       record: Boolean(r.record),
+      locked: PASSWORD_MANAGER_BUNDLE_IDS.has(r.bundle_id),
       updatedAt: r.updated_at,
     }));
   }
@@ -115,45 +74,27 @@ export class AppRulesRepo {
     return {
       bundleId: row.bundle_id,
       name: row.name ?? row.bundle_id,
-      mode: row.mode,
+      mode: PASSWORD_MANAGER_BUNDLE_IDS.has(row.bundle_id) ? 'off' : row.mode,
       kind: row.kind ?? 'other',
       record: Boolean(row.record),
+      locked: PASSWORD_MANAGER_BUNDLE_IDS.has(row.bundle_id),
       updatedAt: row.updated_at,
     };
   }
 
-  ensureSeen(bundleId: string, name: string, inferredKind: AppKind): AppRule {
-    const existing = this.get(bundleId);
-    if (existing) return existing;
-
-    const isPwd = PASSWORD_MANAGER_BUNDLE_IDS.has(bundleId);
-    const mode: AppRuleMode = isPwd ? 'off' : 'auto';
-    const record = isPwd ? 0 : 1;
-    const now = Date.now();
-    this.db
-      .prepare(
-        `INSERT OR IGNORE INTO app_rules (bundle_id, name, mode, kind, record, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?)`
-      )
-      .run(bundleId, name || bundleId, mode, inferredKind, record, now);
-    return {
-      bundleId,
-      name: name || bundleId,
-      mode,
-      kind: inferredKind,
-      record: Boolean(record),
-      updatedAt: now,
-    };
-  }
-
-  setMode(bundleId: string, mode: AppRuleMode, name?: string): void {
+  setMode(bundleId: string, mode: AppRuleMode, name?: string, kind: AppKind = 'other'): void {
     const safeMode: AppRuleMode = PASSWORD_MANAGER_BUNDLE_IDS.has(bundleId) ? 'off' : mode;
+    const record = PASSWORD_MANAGER_BUNDLE_IDS.has(bundleId) ? 0 : 1;
     this.db
       .prepare(
         `INSERT INTO app_rules (bundle_id, name, mode, kind, record, updated_at)
-         VALUES (?, ?, ?, 'other', 1, ?)
-         ON CONFLICT(bundle_id) DO UPDATE SET mode = excluded.mode, updated_at = excluded.updated_at`
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(bundle_id) DO UPDATE SET
+           name = excluded.name,
+           mode = excluded.mode,
+           kind = excluded.kind,
+           updated_at = excluded.updated_at`
       )
-      .run(bundleId, name ?? bundleId, safeMode, Date.now());
+      .run(bundleId, name ?? bundleId, safeMode, kind, record, Date.now());
   }
 }

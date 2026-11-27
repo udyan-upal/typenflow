@@ -1,11 +1,13 @@
 import {
   AppKind,
   AppRule,
+  AppRuleMode,
   AppRulesRepo,
   PASSWORD_MANAGER_BUNDLE_IDS,
 } from '../db/repos/appRules';
 import type { AppSettings } from '../db/repos/settings';
 import type { HelperContext } from '../helper/types';
+import { scanInstalledApps } from './InstalledApps';
 
 export interface AppDecision {
   allowed: boolean;
@@ -79,12 +81,45 @@ export function inferAppKind(bundleId: string): AppKind {
   return 'other';
 }
 
+export function defaultModeForBundle(bundleId: string, kind: AppKind): AppRuleMode {
+  if (PASSWORD_MANAGER_BUNDLE_IDS.has(bundleId)) return 'off';
+  if (kind === 'code') return 'off';
+  if (kind === 'terminal') return 'agent_only';
+  return 'auto';
+}
+
 export class AppRulesService {
   constructor(private readonly repo: AppRulesRepo) {}
 
-  recordSeen(bundleId: string, name: string): AppRule | null {
-    if (!bundleId) return null;
-    return this.repo.ensureSeen(bundleId, name, inferAppKind(bundleId));
+  recordSeen(_bundleId: string, _name: string): void {
+    // Only persist explicit user overrides in app_rules; Apps list reflects real installed apps.
+  }
+
+  /**
+   * Lists only apps actually installed on this Mac, merged with any saved per-app overrides.
+   */
+  listInstalledWithRules(forceRefresh = false): AppRule[] {
+    const installed = scanInstalledApps(forceRefresh);
+    const savedMap = new Map(this.repo.list().map((r) => [r.bundleId, r]));
+
+    return installed.map((app) => {
+      const saved = savedMap.get(app.bundleId);
+      const kind = saved?.kind ?? inferAppKind(app.bundleId);
+      const locked = PASSWORD_MANAGER_BUNDLE_IDS.has(app.bundleId);
+      const mode: AppRuleMode = locked
+        ? 'off'
+        : saved?.mode ?? defaultModeForBundle(app.bundleId, kind);
+
+      return {
+        bundleId: app.bundleId,
+        name: app.name,
+        mode,
+        kind,
+        record: locked ? false : saved?.record ?? (kind !== 'code' && kind !== 'terminal'),
+        locked,
+        updatedAt: saved?.updatedAt ?? 0,
+      };
+    });
   }
 
   evaluate(ctx: HelperContext, settings: AppSettings): AppDecision {
@@ -97,9 +132,9 @@ export class AppRulesService {
       return { allowed: false, kind: 'other', reason: 'password-manager' };
     }
 
-    const rule = this.repo.get(bundleId);
-    const kind = rule?.kind ?? inferAppKind(bundleId);
-    const mode = rule?.mode ?? 'auto';
+    const saved = this.repo.get(bundleId);
+    const kind = saved?.kind ?? inferAppKind(bundleId);
+    const mode = saved?.mode ?? defaultModeForBundle(bundleId, kind);
 
     if (mode === 'off') {
       return { allowed: false, kind, reason: 'app-disabled' };
@@ -108,7 +143,6 @@ export class AppRulesService {
       return { allowed: true, kind };
     }
 
-    // Code editors: respect global setting unless overridden per-app
     if (kind === 'code') {
       const effectiveMode = mode === 'chat_only' ? 'chat_only' : settings.codeEditors;
       if (effectiveMode === 'off') {
@@ -129,7 +163,6 @@ export class AppRulesService {
       return { allowed: true, kind };
     }
 
-    // Terminals: agent_only by default (full agent-marker detection expanded in M4)
     if (kind === 'terminal') {
       if (!settings.terminalAgents && mode === 'agent_only') {
         return { allowed: false, kind, reason: 'terminal-off' };

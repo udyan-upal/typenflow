@@ -705,9 +705,14 @@ export default function App() {
                   </div>
                 ) : (
                   filteredApps.map((rule) => (
-                    <Row key={rule.bundleId} title={rule.name} description={rule.bundleId}>
+                    <Row
+                      key={rule.bundleId}
+                      title={rule.name}
+                      description={rule.locked ? `${rule.bundleId} · Always off for security` : rule.bundleId}
+                    >
                       <select
                         value={rule.mode}
+                        disabled={Boolean(rule.locked)}
                         onChange={async (e) => {
                           const next = await window.typenflow.setAppMode(
                             rule.bundleId,
@@ -716,7 +721,7 @@ export default function App() {
                           );
                           setApps(next);
                         }}
-                        className="tf-select"
+                        className="tf-select disabled:cursor-not-allowed disabled:opacity-55"
                       >
                         <option value="auto">Auto</option>
                         <option value="on">Always On</option>

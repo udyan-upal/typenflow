@@ -340,6 +340,7 @@ app.whenReady().then(() => {
   registerIpcHandlers({
     settingsRepo,
     appRulesRepo,
+    appRules,
     eventsRepo,
     helper,
     onSettingsChanged: (updated: AppSettings) => {

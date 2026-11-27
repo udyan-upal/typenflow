@@ -3,7 +3,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { seedDefaultSettings } from './repos/settings';
-import { seedDefaultAppRules } from './repos/appRules';
 
 export type SqliteDb = DatabaseSync;
 
@@ -34,7 +33,6 @@ export function openDatabase(dbPath?: string): SqliteDb {
 
   runMigrations(db);
   seedDefaultSettings(db);
-  seedDefaultAppRules(db);
 
   return db;
 }

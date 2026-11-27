@@ -3,17 +3,19 @@ import type { AppRuleMode, AppRulesRepo } from './db/repos/appRules';
 import type { EventsRepo } from './db/repos/events';
 import type { AppSettings, SettingsRepo } from './db/repos/settings';
 import type { HelperBridge } from './helper/HelperBridge';
+import { inferAppKind, type AppRulesService } from './rules/AppRules';
 
 export interface IpcDeps {
   settingsRepo: SettingsRepo;
   appRulesRepo: AppRulesRepo;
+  appRules: AppRulesService;
   eventsRepo: EventsRepo;
   helper: HelperBridge;
   onSettingsChanged: (settings: AppSettings) => void;
 }
 
 export function registerIpcHandlers(deps: IpcDeps): void {
-  const { settingsRepo, appRulesRepo, eventsRepo, helper, onSettingsChanged } = deps;
+  const { settingsRepo, appRulesRepo, appRules, eventsRepo, helper, onSettingsChanged } = deps;
 
   ipcMain.handle('settings:get', () => settingsRepo.getAll());
 
@@ -52,13 +54,18 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     return true;
   });
 
-  ipcMain.handle('apps:list', () => appRulesRepo.list());
+  ipcMain.handle('apps:list', () => appRules.listInstalledWithRules());
 
   ipcMain.handle(
     'apps:setMode',
     (_event, payload: { bundleId: string; mode: AppRuleMode; name?: string }) => {
-      appRulesRepo.setMode(payload.bundleId, payload.mode, payload.name);
-      return appRulesRepo.list();
+      appRulesRepo.setMode(
+        payload.bundleId,
+        payload.mode,
+        payload.name,
+        inferAppKind(payload.bundleId)
+      );
+      return appRules.listInstalledWithRules();
     }
   );
 
