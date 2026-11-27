@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>typenflow — Design System & UI Mockup</title>
+  <style>
+    /* =========================================================================
+       typenflow Design System — Tokens (Light & Dark)
+       Inspired by native macOS Tahoe/Sequoia, Linear, and Raycast
+       ========================================================================= */
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
+      --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --radius-xs: 5px;
+      --radius-sm: 8px;
+      --radius-md: 11px;
+      --radius-lg: 14px;
+      --radius-xl: 18px;
+      --radius-pill: 999px;
+
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-theme="light"] {
+      --canvas: #ECEEF2;
+      --window-bg: #F7F8FA;
+      --sidebar-bg: rgba(242, 244, 248, 0.85);
+      --surface: #FFFFFF;
+      --surface-subtle: #F2F4F7;
+      --surface-hover: #EAECEF;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+
+      --text-primary: #111318;
+      --text-secondary: #5A6170;
+      --text-tertiary: #8A91A0;
+
+      --accent: #4F6BFF;
+      --accent-hover: #3D57EB;
+      --accent-soft: rgba(79, 107, 255, 0.11);
+      --accent-text: #3B54E0;
+
+      --success: #16A34A;
+      --success-soft: rgba(22, 163, 74, 0.12);
+      --warning: #D97706;
+      --warning-soft: rgba(217, 119, 6, 0.12);
+
+      --toggle-off: #D6DAE3;
+      --toggle-on: #4F6BFF;
+      --toggle-knob: #FFFFFF;
+
+      --kbd-bg: #FFFFFF;
+      --kbd-border: rgba(15, 23, 42, 0.14);
+      --kbd-shadow: 0 1px 0 rgba(15, 23, 42, 0.1);
+
+      --window-shadow: 0 28px 70px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.08);
+      --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --overlay-bg: rgba(255, 255, 255, 0.94);
+    }
+
+    [data-theme="dark"] {
+      --canvas: #090A0D;
+      --window-bg: #111216;
+      --sidebar-bg: rgba(21, 23, 28, 0.86);
+      --surface: #181A20;
+      --surface-subtle: #1F222A;
+      --surface-hover: #262A34;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.15);
+
+      --text-primary: #F3F4F8;
+      --text-secondary: #98A0B0;
+      --text-tertiary: #666E80;
+
+      --accent: #6E85FF;
+      --accent-hover: #8297FF;
+      --accent-soft: rgba(110, 133, 255, 0.16);
+      --accent-text: #9AB0FF;
+
+      --success: #34D399;
+      --success-soft: rgba(52, 211, 153, 0.14);
+      --warning: #FBBF24;
+      --warning-soft: rgba(251, 191, 36, 0.14);
+
+      --toggle-off: #2E323D;
+      --toggle-on: #6E85FF;
+      --toggle-knob: #FFFFFF;
+
+      --kbd-bg: #22252E;
+      --kbd-border: rgba(255, 255, 255, 0.13);
+      --kbd-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+
+      --window-shadow: 0 36px 90px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.09);
+      --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+      --overlay-bg: rgba(24, 26, 32, 0.95);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--canvas);
+      color: var(--text-primary);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.25s var(--ease-spring), color 0.25s var(--ease-spring);
+      padding-bottom: 64px;
+    }
+
+    /* =========================================================================
+       Top Presentation Bar (Mockup Reviewer Controls)
+       ========================================================================= */
+    .stage-bar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 24px;
+      background: var(--sidebar-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stage-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .stage-badge {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--accent-text);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+    }
+
+    .stage-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+
+    .seg button {
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.18s var(--ease-spring);
+    }
+
+    .seg button.active {
+      background: var(--surface);
+      color: var(--text-primary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+    }
+
+    /* =========================================================================
+       Stage Wrapper
+       ========================================================================= */
+    .stage {
+      max-width: 1040px;
+      margin: 28px auto 0;
+      padding: 0 24px;
+    }
+
+    .view-panel { display: none; }
+    .view-panel.active { display: block; }
+
+    /* =========================================================================
+       macOS App Window Mockup
+       ========================================================================= */
+    .mac-window {
+      width: 100%;
+      max-width: 860px;
+      height: 620px;
+      margin: 0 auto;
+      border-radius: var(--radius-xl);
+      background: var(--window-bg);
+      box-shadow: var(--window-shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mac-titlebar {
+      height: 44px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      background: var(--sidebar-bg);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .traffic-lights {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 72px;
+    }
+
+    .tl {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+    .tl.red { background: #FF5F57; }
+    .tl.yellow { background: #FEBC2E; }
+    .tl.green { background: #28C840; }
+
+    .window-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+    }
+
+    .engine-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--success);
+      background: var(--success-soft);
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+    }
+
+    .pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
+    .mac-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 212px;
+      flex-shrink: 0;
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border);
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .nav-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav-btn:hover {
+      background: var(--surface-hover);
+      color: var(--text-primary);
+    }
+
+    .nav-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+
+    .nav-btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      opacity: 0.88;
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sidebar-theme-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .theme-mini {
+      display: inline-flex;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .theme-mini button {
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      width: 26px;
+      height: 22px;
+      border-radius: 5px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .theme-mini button.active {
+      background: var(--surface);
+      color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+    }
+
+    /* Main Content Pane */
+    .pane {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 28px 32px;
+    }
+
+    .tab-view { display: none; }
+    .tab-view.active { display: block; }
+
+    .pane-header {
+      margin-bottom: 18px;
+    }
+
+    .pane-title {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+
+    .pane-sub {
+      margin-top: 3px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    /* Grouped macOS Card */
+    .group-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-tertiary);
+      margin: 18px 0 7px 4px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--card-shadow);
+      overflow: hidden;
+    }
+
+    .card-pad {
+      padding: 16px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 15px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .row:last-child { border-bottom: 0; }
+
+    .row-title {
+      font-size: 13px;
+      font-weight: 550;
+      color: var(--text-primary);
+    }
+
+    .row-desc {
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    /* Tactile Pill Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 40px;
+      height: 23px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .switch input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius-pill);
+      background: var(--toggle-off);
+      transition: background 0.2s var(--ease-spring);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.16);
+    }
+
+    .switch-knob {
+      position: absolute;
+      top: 2.5px;
+      left: 2.5px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--toggle-knob);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+      transition: transform 0.22s var(--ease-spring);
+    }
+
+    .switch input:checked + .switch-track {
+      background: var(--toggle-on);
+    }
+
+    .switch input:checked ~ .switch-knob {
+      transform: translateX(17px);
+    }
+
+    .switch input:focus-visible + .switch-track {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Swatches */
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .swatch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.16s var(--ease-spring);
+    }
+
+    .swatch-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    .swatch-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.15);
+    }
+
+    .ghost-preview-box {
+      margin-top: 10px;
+      padding: 11px 13px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tab-cap {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--kbd-bg);
+      border: 1px solid var(--kbd-border);
+      color: var(--text-tertiary);
+    }
+
+    /* Inputs & Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 550;
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-primary);
+      transition: all 0.15s;
+    }
+
+    .btn:hover { background: var(--surface-hover); }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: #FFFFFF;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .select-ui {
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--text-primary);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 5px 10px;
+      outline: none;
+    }
+
+    .range-ui {
+      accent-color: var(--accent);
+      width: 140px;
+      cursor: pointer;
+    }
+
+    .textarea-ui {
+      width: 100%;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 13px;
+      resize: vertical;
+      outline: none;
+    }
+    .textarea-ui:focus { border-color: var(--accent); }
+
+    kbd {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--kbd-bg);
+      border: 1px solid var(--kbd-border);
+      box-shadow: var(--kbd-shadow);
+      color: var(--text-primary);
+    }
+
+    .pill-status {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    .stat-label { font-size: 11.5px; color: var(--text-secondary); }
+    .stat-val {
+      margin-top: 6px;
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 650;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =========================================================================
+       Design System & Logo Concepts Section
+       ========================================================================= */
+    .ds-section {
+      margin-bottom: 36px;
+    }
+
+    .ds-heading {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    .ds-lead {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 18px;
+    }
+
+    .logo-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .logo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      cursor: pointer;
+      transition: border-color 0.18s, transform 0.18s var(--ease-spring);
+    }
+
+    .logo-card:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+    .logo-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+    .logo-stage {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .app-icon-tile {
+      width: 64px;
+      height: 64px;
+      border-radius: 15px;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+    }
+
+    .menubar-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: 7px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .token-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+
+    .token-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .token-color { height: 48px; border-bottom: 1px solid var(--border); }
+    .token-meta { padding: 8px 10px; font-size: 11px; }
+    .token-name { font-weight: 600; }
+    .token-hex { font-family: var(--font-mono); color: var(--text-tertiary); margin-top: 2px; }
+
+    .overlay-showcase {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .overlay-demo {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .demo-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--overlay-bg);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      font-size: 12.5px;
+      width: fit-content;
+    }
+
+    .demo-emoji-list {
+      border-radius: 8px;
+      background: var(--overlay-bg);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      padding: 4px;
+      font-size: 12px;
+      width: 190px;
+    }
+
+    .demo-emoji-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 8px;
+      border-radius: 5px;
+    }
+    .demo-emoji-row.sel { background: var(--accent-soft); }
+
+    @media (max-width: 820px) {
+      .logo-grid, .overlay-showcase { grid-template-columns: 1fr; }
+      .token-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Reviewer Bar -->
+  <header class="stage-bar">
+    <div class="stage-brand">
+      <span id="stage-logo-slot"></span>
+      <span>typenflow</span>
+      <span class="stage-badge">Design Mockup · Verify before implementation</span>
+    </div>
+
+    <div class="stage-controls">
+      <div class="seg" role="tablist" aria-label="Mockup view">
+        <button class="active" data-stage="app">App Mockup</button>
+        <button data-stage="system">Design System &amp; Logos</button>
+      </div>
+
+      <div class="seg" role="tablist" aria-label="Theme">
+        <button data-set-theme="light">Light</button>
+        <button class="active" data-set-theme="dark">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="stage">
+    <!-- =====================================================================
+         VIEW 1: Interactive macOS App Mockup
+         ===================================================================== -->
+    <section id="panel-app" class="view-panel active">
+      <div class="mac-window">
+        <div class="mac-titlebar">
+          <div class="traffic-lights">
+            <span class="tl red"></span>
+            <span class="tl yellow"></span>
+            <span class="tl green"></span>
+          </div>
+          <div class="window-title">
+            <span id="win-logo-slot"></span>
+            <span>typenflow</span>
+          </div>
+          <div class="engine-pill">
+            <span class="pulse-dot"></span>
+            <span>Apple Intelligence · Ready</span>
+          </div>
+        </div>
+
+        <div class="mac-body">
+          <aside class="sidebar">
+            <ul class="nav-list">
+              <li>
+                <button class="nav-btn" data-tab="onboarding">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z"/></svg>
+                  Onboarding
+                </button>
+              </li>
+              <li>
+                <button class="nav-btn active" data-tab="general">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                  General
+                </button>
+              </li>
+              <li>
+                <button class="nav-btn" data-tab="apps">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                  Apps
+                </button>
+              </li>
+              <li>
+                <button class="nav-btn" data-tab="shortcuts">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>
+                  Shortcuts
+                </button>
+              </li>
+              <li>
+                <button class="nav-btn" data-tab="stats">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20v-4"/></svg>
+                  Stats
+                </button>
+              </li>
+              <li>
+                <button class="nav-btn" data-tab="diagnostics">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+                  Diagnostics
+                </button>
+              </li>
+            </ul>
+
+            <div class="sidebar-footer">
+              <div class="sidebar-theme-row">
+                <span>Appearance</span>
+                <div class="theme-mini">
+                  <button data-set-theme="light" title="Light mode">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
+                  </button>
+                  <button class="active" data-set-theme="dark" title="Dark mode">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          <section class="pane">
+            <!-- GENERAL TAB -->
+            <div id="tab-general" class="tab-view active">
+              <div class="pane-header">
+                <h1 class="pane-title">General</h1>
+                <p class="pane-sub">Tune how typenflow suggests, accepts, and styles inline ghost text.</p>
+              </div>
+
+              <div class="group-label">Core Behavior</div>
+              <div class="card">
+                <div class="row">
+                  <div>
+                    <div class="row-title">Enable autocomplete</div>
+                    <div class="row-desc">Show inline ghost-text suggestions across allowed apps.</div>
+                  </div>
+                  <label class="switch"><input type="checkbox" checked /><span class="switch-track"></span><span class="switch-knob"></span></label>
+                </div>
+                <div class="row">
+                  <div>
+                    <div class="row-title">Launch at login</div>
+                    <div class="row-desc">Start typenflow quietly in your menu bar when you sign in.</div>
+                  </div>
+                  <label class="switch"><input type="checkbox" checked /><span class="switch-track"></span><span class="switch-knob"></span></label>
+                </div>
+                <div class="row">
+                  <div>
+                    <div class="row-title">Tab accepts whole suggestion</div>
+                    <div class="row-desc">Off: Tab accepts next word, while <kbd>`</kbd> or <kbd>⇧Tab</kbd> fills the full phrase.</div>
+                  </div>
+                  <label class="switch"><input type="checkbox" /><span class="switch-track"></span><span class="switch-knob"></span></label>
+                </div>
+              </div>
+
+              <div class="group-label">Writing Aids</div>
+              <div class="card">
+                <div class="row">
+                  <div>
+                    <div class="row-title">Inline typo correction</div>
+                    <div class="row-desc">Show a quick fix pill (e.g. teh → the) and press Tab to replace.</div>
+                  </div>
+                  <label class="switch"><input type="checkbox" checked /><span class="switch-track"></span><span class="switch-knob"></span></label>
+                </div>
+                <div class="row">
+                  <div>
+                    <div class="row-title">Word alternatives (1–5)</div>
+                    <div class="row-desc">Show numbered completions while typing mid-word.</div>
+                  </div>
+                  <label class="switch"><input type="checkbox" checked /><span class="switch-track"></span><span class="switch-knob"></span></label>
+                </div>
+                <div class="row">
+                  <div>
+                    <div class="row-title">Emoji picker (:)</div>
+                    <div class="row-desc">Type :shortcode (e.g. :fire) to pick emojis with 1–5, Tab, or Enter.</div>
+                  </div>
+                  <label class="switch"><input type="checkbox" checked /><span class="switch-track"></span><span class="switch-knob"></span></label>
+                </div>
+              </div>
+
+              <div class="group-label">Appearance &amp; Timing</div>
+              <div class="card">
+                <div class="row">
+                  <div>
+                    <div class="row-title">Suggestion length</div>
+                    <div class="row-desc">Short (~3 words), Medium (~8 words), or full Sentence.</div>
+                  </div>
+                  <div class="seg" data-seg-group="length">
+                    <button>Short</button>
+                    <button class="active">Medium</button>
+                    <button>Sentence</button>
+                  </div>
+                </div>
+
+                <div class="row">
+                  <div>
+                    <div class="row-title">Typing pause delay (<span id="delay-val">60</span> ms)</div>
+                    <div class="row-desc">Wait time after a keystroke before requesting a completion.</div>
+                  </div>
+                  <input id="delay-range" class="range-ui" type="range" min="20" max="300" step="10" value="60" />
+                </div>
+
+                <div class="row" style="flex-direction: column; align-items: stretch; gap: 4px;">
+                  <div>
+                    <div class="row-title">Ghost text color</div>
+                    <div class="row-desc">Choose a light tint or match the active app automatically.</div>
+                  </div>
+                  <div class="swatch-row">
+                    <button class="swatch-btn" data-ghost="rgba(156, 163, 175, 0.65)"><span class="swatch-dot" style="background:#a1a1aa"></span>Auto</button>
+                    <button class="swatch-btn" data-ghost="rgba(156, 163, 175, 0.72)"><span class="swatch-dot" style="background:#9CA3AF"></span>Soft Mist</button>
+                    <button class="swatch-btn" data-ghost="rgba(125, 211, 252, 0.78)"><span class="swatch-dot" style="background:#7DD3FC"></span>Sky Whisper</button>
+                    <button class="swatch-btn active" data-ghost="rgba(196, 181, 253, 0.80)"><span class="swatch-dot" style="background:#C4B5FD"></span>Lavender Haze</button>
+                  </div>
+                  <div class="ghost-preview-box">
+                    <span>Thanks for sending over the<span id="ghost-sample" style="color: rgba(196, 181, 253, 0.80)"> updated design system today</span></span>
+                    <span class="tab-cap">⇥</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ONBOARDING TAB -->
+            <div id="tab-onboarding" class="tab-view">
+              <div class="pane-header">
+                <h1 class="pane-title">Welcome to typenflow</h1>
+                <p class="pane-sub">100% local, system-wide AI autocomplete for macOS. Nothing leaves your Mac.</p>
+              </div>
+              <div class="card">
+                <div class="row">
+                  <div>
+                    <div class="row-title">1. Accessibility permission</div>
+                    <div class="row-desc">Reads the focused text field, positions ghost text, and captures Tab.</div>
+                  </div>
+                  <span class="pill-status">Granted ✓</span>
+                </div>
+                <div class="row">
+                  <div>
+                    <div class="row-title">2. Apple Intelligence on-device model</div>
+                    <div class="row-desc">Ready on macOS 27.2.1 — zero downloads needed.</div>
+                  </div>
+                  <span class="pill-status">Ready ✓</span>
+                </div>
+                <div class="row" style="flex-direction: column; align-items: stretch;">
+                  <div class="row-title">3. Try it out</div>
+                  <div class="row-desc">Type a sentence and pause briefly. Press <kbd>Tab</kbd> for next word, <kbd>`</kbd> for the full phrase.</div>
+                  <textarea class="textarea-ui" rows="3" placeholder="Thanks for sending over the..."></textarea>
+                </div>
+              </div>
+            </div>
+
+            <!-- APPS TAB -->
+            <div id="tab-apps" class="tab-view">
+              <div class="pane-header">
+                <h1 class="pane-title">Apps</h1>
+                <p class="pane-sub">Per-app rules. Password managers and secure fields are always off.</p>
+              </div>
+              <div class="card">
+                <div class="row">
+                  <div><div class="row-title">Notes</div><div class="row-desc">com.apple.Notes</div></div>
+                  <select class="select-ui"><option selected>Auto</option><option>Always On</option><option>Off</option></select>
+                </div>
+                <div class="row">
+                  <div><div class="row-title">Slack</div><div class="row-desc">com.tinyspeck.slackmacgap</div></div>
+                  <select class="select-ui"><option selected>Auto</option><option>Always On</option><option>Off</option></select>
+                </div>
+                <div class="row">
+                  <div><div class="row-title">Ghostty</div><div class="row-desc">com.mitchellh.ghostty</div></div>
+                  <select class="select-ui"><option>Auto</option><option selected>Agent Only</option><option>Off</option></select>
+                </div>
+                <div class="row">
+                  <div><div class="row-title">1Password</div><div class="row-desc">com.1password.1password · Locked off</div></div>
+                  <select class="select-ui" disabled><option selected>Off</option></select>
+                </div>
+              </div>
+            </div>
+
+            <!-- SHORTCUTS TAB -->
+            <div id="tab-shortcuts" class="tab-view">
+              <div class="pane-header">
+                <h1 class="pane-title">Shortcuts</h1>
+                <p class="pane-sub">Keys are only captured while a suggestion, typo pill, or picker is visible.</p>
+              </div>
+              <div class="card">
+                <div class="row"><div class="row-title">Accept next word / apply typo fix</div><kbd>Tab</kbd></div>
+                <div class="row"><div class="row-title">Accept full suggestion</div><div style="display:flex;gap:6px"><kbd>`</kbd><kbd>⇧ Tab</kbd></div></div>
+                <div class="row"><div class="row-title">Pick word alternative or emoji</div><kbd>1 – 5</kbd></div>
+                <div class="row"><div class="row-title">Open emoji picker</div><kbd>:shortcode</kbd></div>
+                <div class="row"><div class="row-title">Dismiss overlay</div><kbd>Esc</kbd></div>
+              </div>
+            </div>
+
+            <!-- STATS TAB -->
+            <div id="tab-stats" class="tab-view">
+              <div class="pane-header">
+                <h1 class="pane-title">Stats</h1>
+                <p class="pane-sub">Stored locally in SQLite. Only counts and latency—never your typed text.</p>
+              </div>
+              <div class="stats-grid">
+                <div class="stat-card"><div class="stat-label">Words saved today</div><div class="stat-val">142</div></div>
+                <div class="stat-card"><div class="stat-label">Characters saved today</div><div class="stat-val">816</div></div>
+                <div class="stat-card"><div class="stat-label">Avg latency today</div><div class="stat-val">184 ms</div></div>
+                <div class="stat-card"><div class="stat-label">All-time words saved</div><div class="stat-val">3,490</div></div>
+              </div>
+            </div>
+
+            <!-- DIAGNOSTICS TAB -->
+            <div id="tab-diagnostics" class="tab-view">
+              <div class="pane-header" style="display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                  <h1 class="pane-title">Diagnostics</h1>
+                  <p class="pane-sub">Runtime health for troubleshooting.</p>
+                </div>
+                <button class="btn">Copy JSON</button>
+              </div>
+              <div class="card card-pad">
+                <pre style="font-family:var(--font-mono);font-size:12px;color:var(--text-secondary);line-height:1.55;">{
+  "app": "typenflow",
+  "macos": "27.2.1",
+  "accessibilityTrusted": true,
+  "appleModel": "available",
+  "theme": "dark"
+}</pre>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         VIEW 2: Design System & 3 Logo Concepts
+         ===================================================================== -->
+    <section id="panel-system" class="view-panel">
+      <!-- 1. Luxury Minimal Keystroke Trail + Mic Logo Variants (6 total) -->
+      <div class="ds-section">
+        <h2 class="ds-heading">1. Keystroke Trail + Mic — Luxury Minimal Variants (Click any to preview live)</h2>
+        <p class="ds-lead">Refined `··→|` keystroke trail fused with a subtle microphone mark for future voice-to-text—crafted with quiet-luxury materials and precision geometry.</p>
+
+        <div class="logo-grid">
+          <!-- Variant 1: Capsule Mic as Stop Bar (Signature) -->
+          <div class="logo-card selected" data-logo="lux-capsule">
+            <div class="logo-stage">
+              <div class="app-icon-tile" style="background: linear-gradient(155deg, #171923 0%, #090A0F 100%); border: 1px solid rgba(255,255,255,0.13); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 12px 26px rgba(0,0,0,0.36);">
+                <svg width="38" height="38" viewBox="0 0 38 38" fill="none">
+                  <circle cx="6.2" cy="19" r="1.6" fill="#E2E8F0" opacity="0.32"/>
+                  <circle cx="11.2" cy="19" r="1.7" fill="#E2E8F0" opacity="0.66"/>
+                  <path d="M15.2 19H21.2" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+                  <path d="M17.4 14.8L21.6 19L17.4 23.2" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <!-- Mic capsule acting as the Tab stop bar -->
+                  <rect x="26" y="10.5" width="5" height="11" rx="2.5" fill="#E6C999"/>
+                  <path d="M24.3 19.5C24.3 22 26.2 23.8 28.5 23.8C30.8 23.8 32.7 22 32.7 19.5" stroke="#E6C999" stroke-width="1.7" stroke-linecap="round" opacity="0.85"/>
+                  <path d="M28.5 23.8V27.2" stroke="#E6C999" stroke-width="1.7" stroke-linecap="round" opacity="0.85"/>
+                </svg>
+              </div>
+              <div class="menubar-chip">
+                <svg width="16" height="16" viewBox="0 0 38 38" fill="none">
+                  <circle cx="5.5" cy="19" r="1.9" fill="currentColor" opacity="0.38"/>
+                  <circle cx="10.8" cy="19" r="1.9" fill="currentColor" opacity="0.7"/>
+                  <path d="M15 19H21.2M17.2 14.5L21.5 19L17.2 23.5" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+                  <rect x="26" y="10" width="5.4" height="11.5" rx="2.7" fill="currentColor"/>
+                  <path d="M24.2 19.5C24.2 22.1 26.2 24 28.7 24C31.2 24 33.2 22.1 33.2 19.5M28.7 24V27.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <span>Menu bar</span>
+              </div>
+            </div>
+            <div>
+              <div class="row-title">1. Obsidian &amp; Champagne Capsule (Signature)</div>
+              <div class="row-desc">The Tab stop bar itself becomes a slender champagne-gold mic capsule—zero clutter, pure quiet luxury.</div>
+            </div>
+          </div>
+
+          <!-- Variant 2: Velvet Indigo & Satin Gold -->
+          <div class="logo-card" data-logo="lux-velvet">
+            <div class="logo-stage">
+              <div class="app-icon-tile" style="background: linear-gradient(145deg, #1E1B4B 0%, #312163 55%, #121024 100%); border: 1px solid rgba(240,213,168,0.22); box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 12px 26px rgba(18,16,36,0.45);">
+                <svg width="38" height="38" viewBox="0 0 38 38" fill="none">
+                  <circle cx="6.2" cy="21" r="1.6" fill="#FFFFFF" opacity="0.34"/>
+                  <circle cx="11.4" cy="21" r="1.7" fill="#FFFFFF" opacity="0.68"/>
+                  <path d="M15.4 21H22.2" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+                  <path d="M18.2 16.8L22.6 21L18.2 25.2" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <rect x="26.4" y="13.5" width="2.6" height="15" rx="1.3" fill="#FFFFFF" opacity="0.78"/>
+                  <!-- Delicate micro-mic badge top right -->
+                  <rect x="25.6" y="6.2" width="4.2" height="6.2" rx="2.1" fill="#F0D5A8"/>
+                  <path d="M24.2 10.6C24.2 12.2 25.6 13.4 27.7 13.4C29.8 13.4 31.2 12.2 31.2 10.6" stroke="#F0D5A8" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div class="menubar-chip">
+                <svg width="16" height="16" viewBox="0 0 38 38" fill="none">
+                  <circle cx="5.5" cy="21" r="1.9" fill="currentColor" opacity="0.38"/>
+                  <circle cx="11" cy="21" r="1.9" fill="currentColor" opacity="0.7"/>
+                  <path d="M15.2 21H22.2M18 16.5L22.5 21L18 25.5" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <rect x="26.4" y="14" width="2.8" height="14.5" rx="1.4" fill="currentColor" opacity="0.75"/>
+                  <rect x="25.6" y="5.8" width="4.4" height="6.6" rx="2.2" fill="currentColor"/>
+                </svg>
+                <span>Menu bar</span>
+              </div>
+            </div>
+            <div>
+              <div class="row-title">2. Velvet Indigo &amp; Satin Gold</div>
+              <div class="row-desc">Classic `··→|` trail crowned with a precision satin-gold micro-mic atop the stop bar.</div>
+            </div>
+          </div>
+
+          <!-- Variant 3: Porcelain & Burnished Bronze (Swiss Luxury) -->
+          <div class="logo-card" data-logo="lux-porcelain">
+            <div class="logo-stage">
+              <div class="app-icon-tile" style="background: linear-gradient(160deg, #FAF9F6 0%, #ECEAE2 100%); border: 1px solid rgba(17,19,24,0.12); box-shadow: inset 0 1px 0 #FFFFFF, 0 10px 22px rgba(0,0,0,0.16);">
+                <svg width="38" height="38" viewBox="0 0 38 38" fill="none">
+                  <circle cx="6.2" cy="19" r="1.6" fill="#18181B" opacity="0.26"/>
+                  <circle cx="11.2" cy="19" r="1.7" fill="#18181B" opacity="0.58"/>
+                  <path d="M15.2 19H21.2" stroke="#18181B" stroke-width="2.5" stroke-linecap="round"/>
+                  <path d="M17.4 14.8L21.6 19L17.4 23.2" stroke="#18181B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <rect x="26" y="10.8" width="4.8" height="10.6" rx="2.4" fill="#B8865B"/>
+                  <path d="M24.2 19.3C24.2 21.8 26.1 23.6 28.4 23.6C30.7 23.6 32.6 21.8 32.6 19.3" stroke="#18181B" stroke-width="1.7" stroke-linecap="round" opacity="0.85"/>
+                  <path d="M28.4 23.6V27" stroke="#18181B" stroke-width="1.7" stroke-linecap="round" opacity="0.85"/>
+                </svg>
+              </div>
+              <div class="menubar-chip">
+                <svg width="16" height="16" viewBox="0 0 38 38" fill="none">
+                  <circle cx="5.5" cy="19" r="1.9" fill="currentColor" opacity="0.35"/>
+                  <circle cx="10.8" cy="19" r="1.9" fill="currentColor" opacity="0.65"/>
+                  <path d="M15 19H21.2M17.2 14.5L21.5 19L17.2 23.5" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+                  <rect x="26" y="10.2" width="5.2" height="11" rx="2.6" fill="currentColor"/>
+                  <path d="M24.2 19.5C24.2 22 26.2 23.8 28.6 23.8C31 23.8 33 22 33 19.5M28.6 23.8V27.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                </svg>
+                <span>Menu bar</span>
+              </div>
+            </div>
+            <div>
+              <div class="row-title">3. Porcelain &amp; Burnished Bronze</div>
+              <div class="row-desc">Warm matte ivory tile, deep charcoal ink, and a burnished bronze capsule—Dieter Rams / Leica inspired.</div>
+            </div>
+          </div>
+
+          <!-- Variant 4: Voice-Pulse Trail + Mic -->
+          <div class="logo-card" data-logo="lux-pulse">
+            <div class="logo-stage">
+              <div class="app-icon-tile" style="background: linear-gradient(155deg, #1E212B 0%, #0D0F14 100%); border: 1px solid rgba(199,210,254,0.16); box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 12px 26px rgba(0,0,0,0.36);">
+                <svg width="38" height="38" viewBox="0 0 38 38" fill="none">
+                  <!-- Minimal 3-bar audio wave morphing into trail -->
+                  <rect x="5.5" y="16.8" width="2" height="4.4" rx="1" fill="#C7D2FE" opacity="0.42"/>
+                  <rect x="9.2" y="14.2" width="2" height="9.6" rx="1" fill="#C7D2FE" opacity="0.78"/>
+                  <rect x="12.9" y="16.2" width="2" height="5.6" rx="1" fill="#FFFFFF" opacity="0.92"/>
+                  <path d="M17 19H23.2" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+                  <path d="M19.4 14.8L23.6 19L19.4 23.2" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <!-- Fine vertical stop bar with glowing mic dot -->
+                  <rect x="27.6" y="11" width="2.6" height="16" rx="1.3" fill="#818CF8"/>
+                  <circle cx="28.9" cy="8" r="1.6" fill="#C7D2FE"/>
+                </svg>
+              </div>
+              <div class="menubar-chip">
+                <svg width="16" height="16" viewBox="0 0 38 38" fill="none">
+                  <rect x="5" y="16.5" width="2.2" height="5" rx="1.1" fill="currentColor" opacity="0.42"/>
+                  <rect x="8.8" y="13.5" width="2.2" height="11" rx="1.1" fill="currentColor" opacity="0.75"/>
+                  <rect x="12.6" y="16" width="2.2" height="6" rx="1.1" fill="currentColor"/>
+                  <path d="M16.8 19H23.2M19.2 14.5L23.6 19L19.2 23.5" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+                  <rect x="27.8" y="10.8" width="2.8" height="16.4" rx="1.4" fill="currentColor" opacity="0.8"/>
+                </svg>
+                <span>Menu bar</span>
+              </div>
+            </div>
+            <div>
+              <div class="row-title">4. Satin Titanium Voice-Pulse</div>
+              <div class="row-desc">Typing dots evolve into a subtle 3-bar voice equalizer feeding the Tab arrow on brushed titanium.</div>
+            </div>
+          </div>
+
+          <!-- Variant 5: Smoked Glass & Platinum Halo -->
+          <div class="logo-card" data-logo="lux-platinum">
+            <div class="logo-stage">
+              <div class="app-icon-tile" style="background: radial-gradient(110% 110% at 30% 0%, #272B38 0%, #0A0B0F 100%); border: 1px solid rgba(255,255,255,0.14); box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 12px 26px rgba(0,0,0,0.42);">
+                <svg width="38" height="38" viewBox="0 0 38 38" fill="none">
+                  <circle cx="6.4" cy="20.5" r="1.5" fill="#FFFFFF" opacity="0.32"/>
+                  <circle cx="11.2" cy="20.5" r="1.6" fill="#FFFFFF" opacity="0.64"/>
+                  <path d="M15.2 20.5H21.8" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round"/>
+                  <path d="M18 16.5L22.2 20.5L18 24.5" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+                  <rect x="26.2" y="14.5" width="2.4" height="12" rx="1.2" fill="#94A3B8"/>
+                  <!-- Watch-complication style mic ring top-right -->
+                  <circle cx="29.2" cy="9.5" r="4.2" fill="rgba(147,197,253,0.14)" stroke="#93C5FD" stroke-width="1.2"/>
+                  <rect x="28.1" y="7.2" width="2.2" height="4.2" rx="1.1" fill="#93C5FD"/>
+                </svg>
+              </div>
+              <div class="menubar-chip">
+                <svg width="16" height="16" viewBox="0 0 38 38" fill="none">
+                  <circle cx="6" cy="20.5" r="1.8" fill="currentColor" opacity="0.36"/>
+                  <circle cx="11" cy="20.5" r="1.8" fill="currentColor" opacity="0.68"/>
+                  <path d="M15 20.5H22M18 16.2L22.4 20.5L18 24.8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <rect x="26.2" y="14.5" width="2.6" height="12" rx="1.3" fill="currentColor" opacity="0.7"/>
+                  <circle cx="29.2" cy="9.5" r="4" stroke="currentColor" stroke-width="1.8"/>
+                  <rect x="28.1" y="7.3" width="2.2" height="4.2" rx="1.1" fill="currentColor"/>
+                </svg>
+                <span>Menu bar</span>
+              </div>
+            </div>
+            <div>
+              <div class="row-title">5. Smoked Glass &amp; Platinum Halo</div>
+              <div class="row-desc">Precision horology feel: razor-thin trail with an ice-blue ringed micro-mic complication.</div>
+            </div>
+          </div>
+
+          <!-- Variant 6: Emerald Noir & Silver -->
+          <div class="logo-card" data-logo="lux-noir">
+            <div class="logo-stage">
+              <div class="app-icon-tile" style="background: linear-gradient(150deg, #0E1F1D 0%, #090C0E 100%); border: 1px solid rgba(110,231,183,0.18); box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 12px 26px rgba(0,0,0,0.42);">
+                <svg width="38" height="38" viewBox="0 0 38 38" fill="none">
+                  <!-- Minimal capsule mic on the LEFT feeding the trail -->
+                  <rect x="6.2" y="13.5" width="4.4" height="8.6" rx="2.2" fill="#6EE7B7"/>
+                  <path d="M4.7 20.4C4.7 22.5 6.4 24 8.4 24C10.4 24 12.1 22.5 12.1 20.4" stroke="#6EE7B7" stroke-width="1.5" stroke-linecap="round" opacity="0.8"/>
+                  <circle cx="15.4" cy="19" r="1.5" fill="#FFFFFF" opacity="0.42"/>
+                  <path d="M19 19H25.2" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+                  <path d="M21.4 14.8L25.6 19L21.4 23.2" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <rect x="29.2" y="11.8" width="2.6" height="14.4" rx="1.3" fill="#FFFFFF" opacity="0.78"/>
+                </svg>
+              </div>
+              <div class="menubar-chip">
+                <svg width="16" height="16" viewBox="0 0 38 38" fill="none">
+                  <rect x="5.8" y="13" width="4.8" height="9" rx="2.4" fill="currentColor"/>
+                  <path d="M4.3 20.5C4.3 22.7 6.1 24.3 8.2 24.3C10.3 24.3 12.1 22.7 12.1 20.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                  <circle cx="15.4" cy="19" r="1.8" fill="currentColor" opacity="0.45"/>
+                  <path d="M19 19H25.5M21.4 14.5L25.8 19L21.4 23.5" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+                  <rect x="29.4" y="11.5" width="2.8" height="15" rx="1.4" fill="currentColor" opacity="0.8"/>
+                </svg>
+                <span>Menu bar</span>
+              </div>
+            </div>
+            <div>
+              <div class="row-title">6. Emerald Noir — Voice-to-Flow (`🎙·→|`)</div>
+              <div class="row-desc">Reverses the narrative: a sleek emerald mic on the left flows straight into the Tab completion arrow.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Color Tokens -->
+      <div class="ds-section">
+        <h2 class="ds-heading">2. Color System (Switches live with Light / Dark)</h2>
+        <p class="ds-lead">Restrained neutral surfaces with a single crisp Cobalt-Indigo accent (`#4F6BFF` light / `#6E85FF` dark) and 3 soft ghost-text tints.</p>
+        <div class="token-grid">
+          <div class="token-chip"><div class="token-color" style="background:var(--window-bg)"></div><div class="token-meta"><div class="token-name">Window</div><div class="token-hex">var(--window-bg)</div></div></div>
+          <div class="token-chip"><div class="token-color" style="background:var(--surface)"></div><div class="token-meta"><div class="token-name">Surface</div><div class="token-hex">var(--surface)</div></div></div>
+          <div class="token-chip"><div class="token-color" style="background:var(--accent)"></div><div class="token-meta"><div class="token-name">Accent</div><div class="token-hex">#4F6BFF / #6E85FF</div></div></div>
+          <div class="token-chip"><div class="token-color" style="background:#7DD3FC"></div><div class="token-meta"><div class="token-name">Sky Whisper</div><div class="token-hex">#7DD3FC</div></div></div>
+          <div class="token-chip"><div class="token-color" style="background:#C4B5FD"></div><div class="token-meta"><div class="token-name">Lavender Haze</div><div class="token-hex">#C4B5FD</div></div></div>
+        </div>
+      </div>
+
+      <!-- 3. Floating Overlay Components -->
+      <div class="ds-section">
+        <h2 class="ds-heading">3. Floating Overlay Components</h2>
+        <p class="ds-lead">Unified frosted-glass surface language across the typo pill, 1–5 word alternatives bar, and emoji picker.</p>
+        <div class="overlay-showcase">
+          <div class="overlay-demo">
+            <div class="row-desc">Typo Correction Pill</div>
+            <div class="demo-pill">
+              <span style="text-decoration:line-through;opacity:0.55">teh</span>
+              <span style="opacity:0.45">→</span>
+              <strong>the</strong>
+              <span class="tab-cap">⇥</span>
+            </div>
+          </div>
+
+          <div class="overlay-demo">
+            <div class="row-desc">Mid-Word Alternatives (1–5)</div>
+            <div class="demo-pill" style="gap:10px;font-size:12px;">
+              <span><kbd>1</kbd> there</span>
+              <span><kbd>2</kbd> their</span>
+              <span><kbd>3</kbd> then</span>
+            </div>
+          </div>
+
+          <div class="overlay-demo">
+            <div class="row-desc">Emoji Picker (:shortcode)</div>
+            <div class="demo-emoji-list">
+              <div class="demo-emoji-row sel"><kbd>1</kbd><span>🚀</span><span>:rocket:</span></div>
+              <div class="demo-emoji-row"><kbd>2</kbd><span>🔥</span><span>:fire:</span></div>
+              <div class="demo-emoji-row"><kbd>3</kbd><span>✨</span><span>:sparkles:</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const LOGOS = {
+      'lux-capsule': `<svg width="18" height="18" viewBox="0 0 38 38" fill="none"><rect width="38" height="38" rx="9" fill="#11131B"/><circle cx="6.2" cy="19" r="1.7" fill="#E2E8F0" opacity="0.35"/><circle cx="11.2" cy="19" r="1.8" fill="#E2E8F0" opacity="0.7"/><path d="M15.2 19H21.2M17.4 14.8L21.6 19L17.4 23.2" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="26" y="10.5" width="5" height="11" rx="2.5" fill="#E6C999"/><path d="M24.3 19.5C24.3 22 26.2 23.8 28.5 23.8C30.8 23.8 32.7 22 32.7 19.5M28.5 23.8V27.2" stroke="#E6C999" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+      'lux-velvet': `<svg width="18" height="18" viewBox="0 0 38 38" fill="none"><rect width="38" height="38" rx="9" fill="url(#lv)"/><circle cx="6.2" cy="21" r="1.7" fill="#fff" opacity="0.36"/><circle cx="11.4" cy="21" r="1.8" fill="#fff" opacity="0.7"/><path d="M15.4 21H22.2M18.2 16.8L22.6 21L18.2 25.2" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="26.4" y="13.5" width="2.6" height="15" rx="1.3" fill="#fff" opacity="0.8"/><rect x="25.6" y="6.2" width="4.2" height="6.2" rx="2.1" fill="#F0D5A8"/><defs><linearGradient id="lv" x1="0" y1="0" x2="38" y2="38"><stop stop-color="#1E1B4B"/><stop offset="1" stop-color="#312163"/></linearGradient></defs></svg>`,
+      'lux-porcelain': `<svg width="18" height="18" viewBox="0 0 38 38" fill="none"><rect width="38" height="38" rx="9" fill="#F5F4F0"/><circle cx="6.2" cy="19" r="1.7" fill="#18181B" opacity="0.3"/><circle cx="11.2" cy="19" r="1.8" fill="#18181B" opacity="0.6"/><path d="M15.2 19H21.2M17.4 14.8L21.6 19L17.4 23.2" stroke="#18181B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="26" y="10.8" width="4.8" height="10.6" rx="2.4" fill="#B8865B"/><path d="M24.2 19.3C24.2 21.8 26.1 23.6 28.4 23.6C30.7 23.6 32.6 21.8 32.6 19.3M28.4 23.6V27" stroke="#18181B" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+      'lux-pulse': `<svg width="18" height="18" viewBox="0 0 38 38" fill="none"><rect width="38" height="38" rx="9" fill="#161922"/><rect x="5.5" y="16.8" width="2.1" height="4.4" rx="1" fill="#C7D2FE" opacity="0.45"/><rect x="9.2" y="14.2" width="2.1" height="9.6" rx="1" fill="#C7D2FE" opacity="0.8"/><rect x="12.9" y="16.2" width="2.1" height="5.6" rx="1" fill="#fff"/><path d="M17 19H23.2M19.4 14.8L23.6 19L19.4 23.2" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="27.6" y="11" width="2.7" height="16" rx="1.35" fill="#818CF8"/><circle cx="28.9" cy="8" r="1.6" fill="#C7D2FE"/></svg>`,
+      'lux-platinum': `<svg width="18" height="18" viewBox="0 0 38 38" fill="none"><rect width="38" height="38" rx="9" fill="#12141B"/><circle cx="6.4" cy="20.5" r="1.6" fill="#fff" opacity="0.35"/><circle cx="11.2" cy="20.5" r="1.7" fill="#fff" opacity="0.68"/><path d="M15.2 20.5H21.8M18 16.5L22.2 20.5L18 24.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="26.2" y="14.5" width="2.4" height="12" rx="1.2" fill="#94A3B8"/><circle cx="29.2" cy="9.5" r="4.2" fill="rgba(147,197,253,0.16)" stroke="#93C5FD" stroke-width="1.3"/><rect x="28.1" y="7.2" width="2.2" height="4.2" rx="1.1" fill="#93C5FD"/></svg>`,
+      'lux-noir': `<svg width="18" height="18" viewBox="0 0 38 38" fill="none"><rect width="38" height="38" rx="9" fill="#0D1A18"/><rect x="6.2" y="13.5" width="4.4" height="8.6" rx="2.2" fill="#6EE7B7"/><path d="M4.7 20.4C4.7 22.5 6.4 24 8.4 24C10.4 24 12.1 22.5 12.1 20.4" stroke="#6EE7B7" stroke-width="1.6" stroke-linecap="round"/><circle cx="15.4" cy="19" r="1.6" fill="#fff" opacity="0.45"/><path d="M19 19H25.2M21.4 14.8L25.6 19L21.4 23.2" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="29.2" y="11.8" width="2.6" height="14.4" rx="1.3" fill="#fff" opacity="0.8"/></svg>`,
+    };
+
+    function applyLogo(key) {
+      const svg = LOGOS[key] || LOGOS['lux-capsule'];
+      document.getElementById('stage-logo-slot').innerHTML = svg;
+      document.getElementById('win-logo-slot').innerHTML = svg;
+      document.querySelectorAll('.logo-card').forEach((c) => {
+        c.classList.toggle('selected', c.dataset.logo === key);
+      });
+    }
+    applyLogo('lux-capsule');
+
+    // Stage view switch (App Mockup vs Design System)
+    document.querySelectorAll('[data-stage]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.stage;
+        document.querySelectorAll('[data-stage]').forEach((b) => b.classList.toggle('active', b === btn));
+        document.getElementById('panel-app').classList.toggle('active', target === 'app');
+        document.getElementById('panel-system').classList.toggle('active', target === 'system');
+      });
+    });
+
+    // Light / Dark Theme Switcher (synced across top bar + sidebar)
+    function setTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.querySelectorAll('[data-set-theme]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.setTheme === theme);
+      });
+    }
+    document.querySelectorAll('[data-set-theme]').forEach((btn) => {
+      btn.addEventListener('click', () => setTheme(btn.dataset.setTheme));
+    });
+
+    // Sidebar Tabs
+    document.querySelectorAll('[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.tab;
+        document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.tab-view').forEach((v) => v.classList.toggle('active', v.id === `tab-${id}`));
+      });
+    });
+
+    // Segmented controls inside app
+    document.querySelectorAll('[data-seg-group]').forEach((group) => {
+      group.querySelectorAll('button').forEach((b) => {
+        b.addEventListener('click', () => {
+          group.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b));
+        });
+      });
+    });
+
+    // Delay slider
+    const range = document.getElementById('delay-range');
+    const delayVal = document.getElementById('delay-val');
+    range.addEventListener('input', () => { delayVal.textContent = range.value; });
+
+    // Ghost color swatches
+    document.querySelectorAll('.swatch-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.swatch-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        document.getElementById('ghost-sample').style.color = btn.dataset.ghost;
+      });
+    });
+
+    // Logo card selection
+    document.querySelectorAll('.logo-card').forEach((card) => {
+      card.addEventListener('click', () => applyLogo(card.dataset.logo));
+    });
+  </script>
+</body>
+</html>
