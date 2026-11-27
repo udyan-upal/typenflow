@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type {
   AppRule,
   AppRuleMode,
@@ -16,13 +16,44 @@ const GHOST_COLORS: Array<{
   id: GhostColorPreset;
   label: string;
   swatch: string;
-  preview: string;
+  previewLight: string;
+  previewDark: string;
 }> = [
-  { id: 'auto', label: 'Auto', swatch: '#a1a1aa', preview: 'rgba(148, 142, 132, 0.72)' },
-  { id: 'mist', label: 'Soft Mist', swatch: '#9CA3AF', preview: 'rgba(156, 163, 175, 0.75)' },
-  { id: 'sky', label: 'Sky Whisper', swatch: '#7DD3FC', preview: 'rgba(125, 211, 252, 0.80)' },
-  { id: 'lavender', label: 'Lavender Haze', swatch: '#C4B5FD', preview: 'rgba(196, 181, 253, 0.82)' },
-  { id: 'bronze', label: 'Burnished Bronze', swatch: '#B8865B', preview: 'rgba(207, 160, 114, 0.80)' },
+  {
+    id: 'auto',
+    label: 'Auto',
+    swatch: 'linear-gradient(135deg, #d4d0c8 50%, #57534e 50%)',
+    previewLight: 'rgba(104, 98, 89, 0.45)',
+    previewDark: 'rgba(200, 194, 184, 0.45)',
+  },
+  {
+    id: 'mist',
+    label: 'Mist',
+    swatch: '#9CA3AF',
+    previewLight: 'rgba(130, 138, 150, 0.72)',
+    previewDark: 'rgba(156, 163, 175, 0.72)',
+  },
+  {
+    id: 'sky',
+    label: 'Sky',
+    swatch: '#7DD3FC',
+    previewLight: 'rgba(56, 165, 224, 0.76)',
+    previewDark: 'rgba(125, 211, 252, 0.78)',
+  },
+  {
+    id: 'lavender',
+    label: 'Lavender',
+    swatch: '#C4B5FD',
+    previewLight: 'rgba(139, 114, 232, 0.74)',
+    previewDark: 'rgba(196, 181, 253, 0.80)',
+  },
+  {
+    id: 'bronze',
+    label: 'Bronze',
+    swatch: '#B8865B',
+    previewLight: 'rgba(184, 134, 91, 0.82)',
+    previewDark: 'rgba(207, 160, 114, 0.82)',
+  },
 ];
 
 const TABS: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
@@ -30,7 +61,7 @@ const TABS: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
     id: 'onboarding',
     label: 'Onboarding',
     icon: (
-      <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg className="h-[15px] w-[15px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z" />
       </svg>
     ),
@@ -39,7 +70,7 @@ const TABS: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
     id: 'general',
     label: 'General',
     icon: (
-      <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg className="h-[15px] w-[15px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="12" cy="12" r="3" />
         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
       </svg>
@@ -49,7 +80,7 @@ const TABS: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
     id: 'apps',
     label: 'Apps',
     icon: (
-      <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg className="h-[15px] w-[15px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <rect x="3" y="3" width="7" height="7" rx="1.5" />
         <rect x="14" y="3" width="7" height="7" rx="1.5" />
         <rect x="3" y="14" width="7" height="7" rx="1.5" />
@@ -61,7 +92,7 @@ const TABS: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
     id: 'shortcuts',
     label: 'Shortcuts',
     icon: (
-      <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg className="h-[15px] w-[15px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <rect x="2" y="5" width="20" height="14" rx="2.5" />
         <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8" />
       </svg>
@@ -71,7 +102,7 @@ const TABS: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
     id: 'stats',
     label: 'Stats',
     icon: (
-      <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg className="h-[15px] w-[15px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d="M4 20V10" />
         <path d="M10 20V4" />
         <path d="M16 20v-7" />
@@ -83,14 +114,14 @@ const TABS: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
     id: 'diagnostics',
     label: 'Diagnostics',
     icon: (
-      <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg className="h-[15px] w-[15px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d="M3 12h4l3-7 4 14 3-7h4" />
       </svg>
     ),
   },
 ];
 
-function BrandLogo({ size = 20 }: { size?: number }) {
+function BrandLogo({ size = 22 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 38 38" fill="none" aria-hidden="true">
       <rect x="0.5" y="0.5" width="37" height="37" rx="9" fill="#FAF9F6" stroke="rgba(24,23,21,0.14)" strokeWidth="1" />
@@ -120,9 +151,11 @@ export default function App() {
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [status, setStatus] = useState<HelperStatus | null>(null);
   const [apps, setApps] = useState<AppRule[]>([]);
+  const [appQuery, setAppQuery] = useState('');
   const [stats, setStats] = useState<StatsSummary | null>(null);
   const [diagnostics, setDiagnostics] = useState<Record<string, unknown> | null>(null);
   const [copied, setCopied] = useState(false);
+  const [effectiveTheme, setEffectiveTheme] = useState<'light' | 'dark'>('light');
 
   const loadAll = async () => {
     const [s, st, ap, stat] = await Promise.all([
@@ -152,11 +185,12 @@ export default function App() {
     };
   }, []);
 
-  // Sync Porcelain Light / Dark / System theme to <html data-theme>
   useEffect(() => {
     const mode = settings?.theme ?? 'system';
     const apply = () => {
-      document.documentElement.setAttribute('data-theme', resolveEffectiveTheme(mode));
+      const resolved = resolveEffectiveTheme(mode);
+      setEffectiveTheme(resolved);
+      document.documentElement.setAttribute('data-theme', resolved);
     };
     apply();
 
@@ -176,6 +210,14 @@ export default function App() {
     }
   }, [tab]);
 
+  const filteredApps = useMemo(() => {
+    const q = appQuery.trim().toLowerCase();
+    if (!q) return apps;
+    return apps.filter(
+      (a) => a.name.toLowerCase().includes(q) || a.bundleId.toLowerCase().includes(q)
+    );
+  }, [apps, appQuery]);
+
   const patchSettings = async (patch: Partial<AppSettings>) => {
     const updated = await window.typenflow.updateSettings(patch);
     setSettings(updated);
@@ -192,27 +234,33 @@ export default function App() {
     );
   }
 
-  const activeGhostColor =
-    GHOST_COLORS.find((c) => c.id === (settings.ghostColor ?? 'auto'))?.preview ??
-    GHOST_COLORS[0].preview;
+  const activeColorObj =
+    GHOST_COLORS.find((c) => c.id === (settings.ghostColor ?? 'auto')) ?? GHOST_COLORS[0];
+  const activeGhostPreview =
+    effectiveTheme === 'dark' ? activeColorObj.previewDark : activeColorObj.previewLight;
+
+  const acceptanceRate =
+    stats && stats.allTime.shown > 0
+      ? Math.round((stats.allTime.accepted / stats.allTime.shown) * 100)
+      : 0;
 
   return (
-    <div className="flex h-screen flex-col">
-      {/* Top macOS Titlebar */}
+    <div className="flex h-screen flex-col select-none">
+      {/* Unified macOS Titlebar */}
       <header
-        className="titlebar-drag flex h-11 shrink-0 items-center justify-between pl-20 pr-4"
+        className="titlebar-drag flex h-12 shrink-0 items-center justify-between pl-20 pr-5"
         style={{
           background: 'var(--sidebar-bg)',
           borderBottom: '1px solid var(--border)',
         }}
       >
-        <div className="flex items-center gap-2">
-          <BrandLogo size={20} />
-          <span className="text-[13px] font-semibold tracking-tight">typenflow</span>
+        <div className="flex items-center gap-2.5">
+          <BrandLogo size={22} />
+          <span className="text-[13.5px] font-semibold tracking-tight">typenflow</span>
         </div>
 
         <div
-          className="titlebar-no-drag inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+          className="titlebar-no-drag inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium"
           style={{
             background: status.fm === 'available' ? 'var(--success-soft)' : 'var(--accent-soft)',
             color: status.fm === 'available' ? 'var(--success)' : 'var(--accent-text)',
@@ -231,28 +279,31 @@ export default function App() {
       <div className="flex min-h-0 flex-1">
         {/* Sidebar */}
         <aside
-          className="flex w-48 shrink-0 flex-col justify-between p-2.5"
+          className="flex w-52 shrink-0 flex-col justify-between px-3 py-3.5"
           style={{
             background: 'var(--sidebar-bg)',
             borderRight: '1px solid var(--border)',
           }}
         >
           <nav>
-            <ul className="space-y-0.5">
+            <ul className="space-y-1">
               {TABS.map((t) => {
                 const active = tab === t.id;
                 return (
                   <li key={t.id}>
                     <button
                       onClick={() => setTab(t.id)}
-                      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] transition"
+                      className="flex w-full items-center gap-2.5 rounded-[9px] px-3 py-2 text-left text-[13px] transition-all duration-150"
                       style={{
-                        background: active ? 'var(--accent-soft)' : 'transparent',
-                        color: active ? 'var(--accent-text)' : 'var(--text-secondary)',
+                        background: active ? 'var(--surface)' : 'transparent',
+                        color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
                         fontWeight: active ? 600 : 500,
+                        boxShadow: active ? 'var(--pill-shadow)' : 'none',
                       }}
                     >
-                      {t.icon}
+                      <span style={{ color: active ? 'var(--accent)' : 'var(--text-tertiary)' }}>
+                        {t.icon}
+                      </span>
                       {t.label}
                     </button>
                   </li>
@@ -261,39 +312,69 @@ export default function App() {
             </ul>
           </nav>
 
-          {/* Light / Dark / System Appearance Switcher */}
-          <div
-            className="pt-2.5"
-            style={{ borderTop: '1px solid var(--border)' }}
-          >
+          {/* Compact Icon Theme Switcher */}
+          <div className="pt-3" style={{ borderTop: '1px solid var(--border)' }}>
             <div
-              className="mb-1.5 px-1 text-[11px] font-medium"
+              className="mb-2 px-1 text-[10.5px] font-semibold uppercase tracking-wider"
               style={{ color: 'var(--text-tertiary)' }}
             >
               Appearance
             </div>
             <div
-              className="grid grid-cols-3 gap-0.5 rounded-lg p-0.5"
+              className="grid grid-cols-3 gap-1 rounded-[10px] p-1"
               style={{
                 background: 'var(--surface-subtle)',
                 border: '1px solid var(--border)',
               }}
             >
-              {(['light', 'dark', 'system'] as ThemeMode[]).map((mode) => {
-                const active = (settings.theme ?? 'system') === mode;
+              {(
+                [
+                  {
+                    id: 'light',
+                    label: 'Light',
+                    icon: (
+                      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="12" cy="12" r="4" />
+                        <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+                      </svg>
+                    ),
+                  },
+                  {
+                    id: 'dark',
+                    label: 'Dark',
+                    icon: (
+                      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                      </svg>
+                    ),
+                  },
+                  {
+                    id: 'system',
+                    label: 'Auto',
+                    icon: (
+                      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="2" y="3" width="20" height="14" rx="2" />
+                        <path d="M8 21h8M12 17v4" />
+                      </svg>
+                    ),
+                  },
+                ] as Array<{ id: ThemeMode; label: string; icon: React.ReactNode }>
+              ).map((item) => {
+                const active = (settings.theme ?? 'system') === item.id;
                 return (
                   <button
-                    key={mode}
+                    key={item.id}
                     type="button"
-                    onClick={() => void patchSettings({ theme: mode })}
-                    className="rounded-md py-1 text-[11px] font-medium capitalize transition"
+                    title={item.label}
+                    onClick={() => void patchSettings({ theme: item.id })}
+                    className="flex items-center justify-center gap-1 rounded-[7px] py-1.5 text-[11px] font-medium transition-all duration-150"
                     style={{
                       background: active ? 'var(--surface)' : 'transparent',
-                      color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
-                      boxShadow: active ? '0 1px 2px rgba(0,0,0,0.12)' : 'none',
+                      color: active ? 'var(--accent-text)' : 'var(--text-secondary)',
+                      boxShadow: active ? 'var(--pill-shadow)' : 'none',
                     }}
                   >
-                    {mode}
+                    {item.icon}
                   </button>
                 );
               })}
@@ -301,21 +382,20 @@ export default function App() {
           </div>
         </aside>
 
-        {/* Main Content */}
-        <main className="flex-1 overflow-y-auto px-7 py-6">
+        {/* Main Content Pane */}
+        <main className="flex-1 overflow-y-auto px-8 py-7">
           {tab === 'onboarding' && (
-            <div className="max-w-xl space-y-5">
-              <div>
-                <h1 className="text-lg font-semibold tracking-tight">Welcome to typenflow</h1>
-                <p className="mt-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
-                  100% local, system-wide AI autocomplete for macOS. No text leaves your Mac.
-                </p>
-              </div>
+            <div key="onboarding" className="tf-animate-in mx-auto max-w-xl space-y-5">
+              <PageHeader
+                title="Welcome to typenflow"
+                subtitle="100% local, system-wide AI autocomplete for macOS. Nothing ever leaves your Mac."
+              />
 
               <Card>
                 <Row
-                  title="1. Accessibility permission"
-                  description="Required to read the focused text field, position ghost text, and capture Tab."
+                  title="Accessibility permission"
+                  badge="1"
+                  description="Reads the focused text field, aligns ghost text, and captures Tab."
                 >
                   {status.trusted ? (
                     <StatusPill>Granted ✓</StatusPill>
@@ -327,33 +407,37 @@ export default function App() {
                 </Row>
 
                 <Row
-                  title="2. Apple on-device model"
+                  title="Apple Intelligence"
+                  badge="2"
                   description={
                     status.fm === 'available'
-                      ? `Apple Intelligence is ready on this Mac (macOS ${status.macos}).`
-                      : `Status: ${status.fm}. Turn on Apple Intelligence in System Settings.`
+                      ? `On-device model ready on macOS ${status.macos}.`
+                      : `Status: ${status.fm}. Enable Apple Intelligence in System Settings.`
                   }
                 >
                   {status.fm === 'available' ? (
                     <StatusPill>Ready ✓</StatusPill>
                   ) : (
                     <SecondaryButton onClick={() => void window.typenflow.openAppleIntelligence()}>
-                      Open System Settings
+                      Open Settings
                     </SecondaryButton>
                   )}
                 </Row>
 
-                <div className="px-4 py-3.5">
-                  <div className="text-[13px] font-medium">3. Try it out</div>
-                  <p className="mt-0.5 text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
+                <div className="px-5 py-4">
+                  <div className="flex items-center gap-2">
+                    <StepBadge>3</StepBadge>
+                    <div className="text-[13.5px] font-medium">Try it out</div>
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                     Type a sentence below and pause briefly. Press <kbd className="tf-kbd">Tab</kbd> for next
-                    word, <kbd className="tf-kbd">`</kbd> or <kbd className="tf-kbd">⇧Tab</kbd> for the whole
+                    word, <kbd className="tf-kbd">`</kbd> or <kbd className="tf-kbd">⇧Tab</kbd> for the full
                     phrase, or <kbd className="tf-kbd">Esc</kbd> to dismiss.
                   </p>
                   <textarea
                     rows={3}
                     placeholder="Thanks for sending over the..."
-                    className="mt-2.5 w-full rounded-lg px-3 py-2 text-sm outline-none"
+                    className="mt-3 w-full select-text rounded-xl px-3.5 py-2.5 text-[13.5px] outline-none transition"
                     style={{
                       background: 'var(--surface-subtle)',
                       border: '1px solid var(--border-strong)',
@@ -365,7 +449,7 @@ export default function App() {
 
               <div className="flex items-center justify-between pt-1">
                 <span className="text-[11.5px]" style={{ color: 'var(--text-tertiary)' }}>
-                  Tip: In Google Docs, enable Tools → Accessibility → Screen reader support.
+                  Google Docs: enable Tools → Accessibility → Screen reader support.
                 </span>
                 {!settings.onboardingDone && (
                   <PrimaryButton
@@ -382,13 +466,11 @@ export default function App() {
           )}
 
           {tab === 'general' && (
-            <div className="max-w-xl">
-              <div className="mb-4">
-                <h1 className="text-lg font-semibold tracking-tight">General</h1>
-                <p className="mt-0.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
-                  Tune how typenflow suggests, accepts, and styles inline ghost text.
-                </p>
-              </div>
+            <div key="general" className="tf-animate-in mx-auto max-w-xl pb-6">
+              <PageHeader
+                title="General"
+                subtitle="Tune how typenflow suggests, accepts, and styles inline ghost text."
+              />
 
               <SectionLabel>Core Behavior</SectionLabel>
               <Card>
@@ -406,7 +488,7 @@ export default function App() {
                 />
                 <ToggleRow
                   label="Tab accepts whole suggestion"
-                  description="Off: Tab accepts next word, while ` or Shift+Tab accepts the whole phrase."
+                  description="Off: Tab accepts next word; ` or Shift+Tab accepts the full phrase."
                   checked={settings.tabAcceptsWholeLine}
                   onChange={(v) => void patchSettings({ tabAcceptsWholeLine: v })}
                 />
@@ -416,7 +498,7 @@ export default function App() {
               <Card>
                 <ToggleRow
                   label="Inline typo correction"
-                  description="Show a quick fix pill (e.g. teh → the) and press Tab to replace."
+                  description="Show a quick-fix pill (e.g. teh → the) and press Tab to replace."
                   checked={settings.typoFix}
                   onChange={(v) => void patchSettings({ typoFix: v })}
                 />
@@ -438,10 +520,10 @@ export default function App() {
               <Card>
                 <Row
                   title="Suggestion length"
-                  description="Short (~3 words), Medium (~8 words), or Sentence."
+                  description="Short (~3 words), Medium (~8 words), or full Sentence."
                 >
                   <div
-                    className="inline-flex gap-0.5 rounded-lg p-0.5"
+                    className="inline-flex gap-0.5 rounded-[10px] p-1"
                     style={{
                       background: 'var(--surface-subtle)',
                       border: '1px solid var(--border)',
@@ -454,11 +536,11 @@ export default function App() {
                           key={len}
                           type="button"
                           onClick={() => void patchSettings({ length: len })}
-                          className="rounded-md px-2.5 py-1 text-xs font-medium capitalize transition"
+                          className="rounded-[7px] px-3 py-1 text-xs font-medium capitalize transition-all duration-150"
                           style={{
                             background: active ? 'var(--surface)' : 'transparent',
                             color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
-                            boxShadow: active ? '0 1px 2px rgba(0,0,0,0.12)' : 'none',
+                            boxShadow: active ? 'var(--pill-shadow)' : 'none',
                           }}
                         >
                           {len}
@@ -469,32 +551,53 @@ export default function App() {
                 </Row>
 
                 <Row
-                  title={`Typing pause delay (${settings.debounceMs} ms)`}
+                  title="Typing pause delay"
                   description="Wait time after a keystroke before requesting a completion."
                 >
-                  <input
-                    type="range"
-                    min={20}
-                    max={300}
-                    step={10}
-                    value={settings.debounceMs}
-                    onChange={(e) => void patchSettings({ debounceMs: Number(e.target.value) })}
-                    className="w-36 cursor-pointer"
-                    style={{ accentColor: 'var(--accent)' }}
-                  />
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="range"
+                      min={20}
+                      max={300}
+                      step={10}
+                      value={settings.debounceMs}
+                      onChange={(e) => void patchSettings({ debounceMs: Number(e.target.value) })}
+                      className="tf-slider w-32"
+                    />
+                    <span
+                      className="w-14 rounded-md py-0.5 text-center text-[11px] font-semibold tabular-nums"
+                      style={{
+                        background: 'var(--surface-subtle)',
+                        color: 'var(--text-secondary)',
+                      }}
+                    >
+                      {settings.debounceMs} ms
+                    </span>
+                  </div>
                 </Row>
 
+                {/* Redesigned Single-Row Ghost Text Color Swatch Strip + Live Preview */}
                 <div
-                  className="space-y-2.5 px-4 py-3.5"
+                  className="space-y-3.5 px-5 py-4"
                   style={{ borderBottom: '1px solid var(--border)' }}
                 >
-                  <div>
-                    <div className="text-[13px] font-medium">Ghost text color</div>
-                    <div className="mt-0.5 text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
-                      Pick a light tint for inline suggestions or match the active app automatically.
+                  <div className="flex items-baseline justify-between">
+                    <div>
+                      <div className="text-[13.5px] font-medium">Ghost text color</div>
+                      <div className="mt-0.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
+                        Select a soft tint for inline suggestions or match the active app.
+                      </div>
                     </div>
+                    <span
+                      className="text-[11px] font-medium"
+                      style={{ color: 'var(--accent-text)' }}
+                    >
+                      {activeColorObj.label}
+                    </span>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+
+                  {/* Balanced 5-column swatch selector — never wraps awkwardly */}
+                  <div className="grid grid-cols-5 gap-2">
                     {GHOST_COLORS.map((c) => {
                       const active = (settings.ghostColor ?? 'auto') === c.id;
                       return (
@@ -502,48 +605,66 @@ export default function App() {
                           key={c.id}
                           type="button"
                           onClick={() => void patchSettings({ ghostColor: c.id })}
-                          className="inline-flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium transition"
+                          className="group flex flex-col items-center gap-1.5 rounded-xl py-2.5 transition-all duration-150"
                           style={{
                             background: active ? 'var(--accent-soft)' : 'var(--surface-subtle)',
-                            border: `1px solid ${active ? 'var(--accent)' : 'var(--border-strong)'}`,
-                            color: active ? 'var(--accent-text)' : 'var(--text-primary)',
+                            boxShadow: active
+                              ? 'inset 0 0 0 1.5px var(--accent)'
+                              : 'inset 0 0 0 1px var(--border)',
                           }}
                         >
                           <span
-                            className="h-2.5 w-2.5 rounded-full border border-black/15"
-                            style={{ backgroundColor: c.swatch }}
+                            className="flex h-5 w-5 items-center justify-center rounded-full transition-transform duration-150 group-hover:scale-110"
+                            style={{
+                              background: c.swatch,
+                              boxShadow: active
+                                ? '0 0 0 2px var(--surface), 0 0 0 3.5px var(--accent)'
+                                : 'inset 0 0 0 1px rgba(0,0,0,0.12)',
+                            }}
                           />
-                          {c.label}
+                          <span
+                            className="text-[11px] font-medium"
+                            style={{
+                              color: active ? 'var(--accent-text)' : 'var(--text-secondary)',
+                            }}
+                          >
+                            {c.label}
+                          </span>
                         </button>
                       );
                     })}
                   </div>
+
+                  {/* Crisp Live Editor Preview */}
                   <div
-                    className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs"
+                    className="flex items-center justify-between rounded-xl px-4 py-3 text-[13.5px]"
                     style={{
                       background: 'var(--surface-subtle)',
                       border: '1px solid var(--border)',
                     }}
                   >
-                    <span>
-                      Thanks for sending over the
-                      <span style={{ color: activeGhostColor }}> updated report today</span>
-                    </span>
-                    <kbd className="tf-kbd !px-1 !py-0 !text-[10px]">⇥</kbd>
+                    <div className="truncate">
+                      <span>Thanks for sending over the</span>
+                      <span className="tf-caret" />
+                      <span style={{ color: activeGhostPreview }}>
+                        {' '}updated report today
+                      </span>
+                    </div>
+                    <kbd className="tf-kbd ml-3 shrink-0 !px-1.5 !py-0.5 !text-[10px]">Tab</kbd>
                   </div>
                 </div>
 
-                <div className="px-4 py-3.5">
-                  <label className="block text-[13px] font-medium">About me (optional context)</label>
-                  <p className="mt-0.5 text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
-                    Name, role, or preferred sign-off to help tailor suggestions.
+                <div className="px-5 py-4">
+                  <label className="block text-[13.5px] font-medium">About me</label>
+                  <p className="mt-0.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
+                    Optional role, name, or tone hint injected into Apple Intelligence prompts.
                   </p>
                   <textarea
                     rows={2}
                     value={settings.aboutMe}
                     onChange={(e) => void patchSettings({ aboutMe: e.target.value })}
-                    placeholder="e.g. Software engineer, concise tone."
-                    className="mt-2 w-full rounded-lg px-3 py-2 text-xs outline-none"
+                    placeholder="e.g. Software engineer, concise and friendly tone."
+                    className="mt-2.5 w-full select-text rounded-xl px-3.5 py-2.5 text-xs outline-none transition"
                     style={{
                       background: 'var(--surface-subtle)',
                       border: '1px solid var(--border-strong)',
@@ -556,69 +677,81 @@ export default function App() {
           )}
 
           {tab === 'apps' && (
-            <div className="max-w-xl space-y-4">
-              <div>
-                <h1 className="text-lg font-semibold tracking-tight">Apps</h1>
-                <p className="mt-0.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
-                  Control where typenflow is active. Password managers and secure fields are always off.
-                </p>
+            <div key="apps" className="tf-animate-in mx-auto max-w-xl space-y-4">
+              <div className="flex items-end justify-between gap-4">
+                <PageHeader
+                  title="Apps"
+                  subtitle="Control where typenflow runs. Password managers are always off."
+                  noMargin
+                />
+                <input
+                  type="search"
+                  value={appQuery}
+                  onChange={(e) => setAppQuery(e.target.value)}
+                  placeholder="Filter apps…"
+                  className="w-44 select-text rounded-lg px-3 py-1.5 text-xs outline-none"
+                  style={{
+                    background: 'var(--surface)',
+                    border: '1px solid var(--border-strong)',
+                    color: 'var(--text-primary)',
+                  }}
+                />
               </div>
 
               <Card>
-                {apps.map((rule) => (
-                  <Row key={rule.bundleId} title={rule.name} description={rule.bundleId}>
-                    <select
-                      value={rule.mode}
-                      onChange={async (e) => {
-                        const next = await window.typenflow.setAppMode(
-                          rule.bundleId,
-                          e.target.value as AppRuleMode,
-                          rule.name
-                        );
-                        setApps(next);
-                      }}
-                      className="rounded-lg px-2.5 py-1 text-xs outline-none"
-                      style={{
-                        background: 'var(--surface-subtle)',
-                        border: '1px solid var(--border-strong)',
-                        color: 'var(--text-primary)',
-                      }}
-                    >
-                      <option value="auto">Auto</option>
-                      <option value="on">Always On</option>
-                      <option value="off">Off</option>
-                      <option value="chat_only">Chat Only</option>
-                      <option value="agent_only">Agent Only</option>
-                    </select>
-                  </Row>
-                ))}
+                {filteredApps.length === 0 ? (
+                  <div className="px-5 py-8 text-center text-xs" style={{ color: 'var(--text-tertiary)' }}>
+                    No matching apps.
+                  </div>
+                ) : (
+                  filteredApps.map((rule) => (
+                    <Row key={rule.bundleId} title={rule.name} description={rule.bundleId}>
+                      <select
+                        value={rule.mode}
+                        onChange={async (e) => {
+                          const next = await window.typenflow.setAppMode(
+                            rule.bundleId,
+                            e.target.value as AppRuleMode,
+                            rule.name
+                          );
+                          setApps(next);
+                        }}
+                        className="tf-select"
+                      >
+                        <option value="auto">Auto</option>
+                        <option value="on">Always On</option>
+                        <option value="off">Off</option>
+                        <option value="chat_only">Chat Only</option>
+                        <option value="agent_only">Agent Only</option>
+                      </select>
+                    </Row>
+                  ))
+                )}
               </Card>
             </div>
           )}
 
           {tab === 'shortcuts' && (
-            <div className="max-w-xl space-y-4">
-              <div>
-                <h1 className="text-lg font-semibold tracking-tight">Shortcuts</h1>
-                <p className="mt-0.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
-                  Keys are only captured while a suggestion, typo pill, or picker is visible.
-                </p>
-              </div>
+            <div key="shortcuts" className="tf-animate-in mx-auto max-w-xl space-y-4">
+              <PageHeader
+                title="Shortcuts"
+                subtitle="Keys are only intercepted while a suggestion, typo pill, or picker is visible."
+              />
 
               <Card>
                 {[
                   [
                     'Tab',
                     settings.tabAcceptsWholeLine
-                      ? 'Accept whole suggestion / apply typo fix'
-                      : 'Accept next word / apply typo fix',
+                      ? 'Accept whole suggestion or apply typo fix'
+                      : 'Accept next word or apply typo fix',
                   ],
-                  ['` (Backtick)', 'Accept whole suggestion'],
+                  ['`', 'Accept whole suggestion'],
                   ['⇧ Tab', 'Accept whole suggestion'],
-                  ['1 – 5', 'Pick word alternative or emoji'],
+                  ['1 – 5', 'Pick numbered word alternative or emoji'],
                   [':shortcode', 'Open emoji picker (e.g. :fire, :rocket)'],
                   ['↑ / ↓ / ↵', 'Navigate and insert emoji'],
-                  ['Esc', 'Dismiss suggestion, typo pill, or picker'],
+                  ['Esc', 'Dismiss overlay'],
                 ].map(([keys, desc]) => (
                   <Row key={keys} title={desc}>
                     <kbd className="tf-kbd">{keys}</kbd>
@@ -629,31 +762,32 @@ export default function App() {
           )}
 
           {tab === 'stats' && stats && (
-            <div className="max-w-xl space-y-4">
-              <div>
-                <h1 className="text-lg font-semibold tracking-tight">Stats</h1>
-                <p className="mt-0.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
-                  Stored locally in SQLite. Only counts and latency—never your typed text.
-                </p>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <StatCard label="Words saved today" value={String(stats.today.wordsSaved)} />
-                <StatCard label="Chars saved today" value={String(stats.today.charsSaved)} />
+            <div key="stats" className="tf-animate-in mx-auto max-w-xl space-y-4">
+              <PageHeader
+                title="Stats"
+                subtitle="Stored locally in SQLite. Only counts and latency—never your typed text."
+              />
+              <div className="grid grid-cols-2 gap-3.5">
+                <StatCard label="Words saved today" value={String(stats.today.wordsSaved)} accent />
+                <StatCard label="Characters saved today" value={String(stats.today.charsSaved)} />
                 <StatCard label="Avg latency today" value={`${stats.today.avgLatencyMs} ms`} />
-                <StatCard label="All-time words saved" value={String(stats.allTime.wordsSaved)} />
+                <StatCard
+                  label="All-time words saved"
+                  value={String(stats.allTime.wordsSaved)}
+                  hint={`${acceptanceRate}% acceptance`}
+                />
               </div>
             </div>
           )}
 
           {tab === 'diagnostics' && (
-            <div className="max-w-xl space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h1 className="text-lg font-semibold tracking-tight">Diagnostics</h1>
-                  <p className="mt-0.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
-                    Runtime health for troubleshooting.
-                  </p>
-                </div>
+            <div key="diagnostics" className="tf-animate-in mx-auto max-w-xl space-y-4">
+              <div className="flex items-end justify-between">
+                <PageHeader
+                  title="Diagnostics"
+                  subtitle="Runtime health and environment snapshot."
+                  noMargin
+                />
                 <SecondaryButton
                   onClick={() => {
                     void navigator.clipboard.writeText(JSON.stringify(diagnostics ?? {}, null, 2));
@@ -666,7 +800,7 @@ export default function App() {
               </div>
               <Card>
                 <pre
-                  className="overflow-x-auto p-4 text-xs leading-relaxed"
+                  className="select-text overflow-x-auto p-5 text-xs leading-relaxed"
                   style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)' }}
                 >
                   {JSON.stringify(diagnostics ?? status, null, 2)}
@@ -680,10 +814,29 @@ export default function App() {
   );
 }
 
+function PageHeader({
+  title,
+  subtitle,
+  noMargin = false,
+}: {
+  title: string;
+  subtitle: string;
+  noMargin?: boolean;
+}) {
+  return (
+    <div className={noMargin ? '' : 'mb-5'}>
+      <h1 className="text-[19px] font-semibold tracking-tight">{title}</h1>
+      <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+        {subtitle}
+      </p>
+    </div>
+  );
+}
+
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
     <div
-      className="mb-1.5 ml-1 mt-5 text-[11px] font-semibold uppercase tracking-wider"
+      className="mb-2 ml-1 mt-6 text-[11px] font-semibold uppercase tracking-wider"
       style={{ color: 'var(--text-tertiary)' }}
     >
       {children}
@@ -692,37 +845,43 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 function Card({ children }: { children: React.ReactNode }) {
+  return <div className="tf-card">{children}</div>;
+}
+
+function StepBadge({ children }: { children: React.ReactNode }) {
   return (
-    <div
-      className="overflow-hidden rounded-xl"
-      style={{
-        background: 'var(--surface)',
-        border: '1px solid var(--border)',
-      }}
+    <span
+      className="inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-semibold"
+      style={{ background: 'var(--accent-soft)', color: 'var(--accent-text)' }}
     >
       {children}
-    </div>
+    </span>
   );
 }
 
 function Row({
   title,
   description,
+  badge,
   children,
 }: {
   title: string;
   description?: string;
+  badge?: string;
   children: React.ReactNode;
 }) {
   return (
     <div
-      className="flex items-center justify-between gap-4 px-4 py-3 last:border-b-0"
+      className="tf-row flex items-center justify-between gap-4 px-5 py-3.5 last:border-b-0"
       style={{ borderBottom: '1px solid var(--border)' }}
     >
-      <div>
-        <div className="text-[13px] font-medium">{title}</div>
+      <div className="min-w-0">
+        <div className="flex items-center gap-2">
+          {badge && <StepBadge>{badge}</StepBadge>}
+          <div className="truncate text-[13.5px] font-medium">{title}</div>
+        </div>
         {description && (
-          <div className="mt-0.5 text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
+          <div className="mt-0.5 truncate text-xs" style={{ color: 'var(--text-secondary)' }}>
             {description}
           </div>
         )}
@@ -745,12 +904,12 @@ function ToggleRow({
 }) {
   return (
     <label
-      className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3 last:border-b-0"
+      className="tf-row flex cursor-pointer items-center justify-between gap-4 px-5 py-3.5 last:border-b-0"
       style={{ borderBottom: '1px solid var(--border)' }}
     >
       <div>
-        <div className="text-[13px] font-medium">{label}</div>
-        <div className="mt-0.5 text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
+        <div className="text-[13.5px] font-medium">{label}</div>
+        <div className="mt-0.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
           {description}
         </div>
       </div>
@@ -770,7 +929,7 @@ function ToggleRow({
 function StatusPill({ children }: { children: React.ReactNode }) {
   return (
     <span
-      className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+      className="rounded-full px-2.5 py-1 text-[11px] font-semibold"
       style={{ background: 'var(--success-soft)', color: 'var(--success)' }}
     >
       {children}
@@ -789,7 +948,7 @@ function PrimaryButton({
     <button
       type="button"
       onClick={onClick}
-      className="rounded-lg px-3.5 py-1.5 text-xs font-medium text-white transition hover:opacity-90"
+      className="rounded-lg px-3.5 py-1.5 text-xs font-medium text-white shadow-sm transition hover:opacity-90 active:scale-[0.98]"
       style={{ background: 'var(--accent)' }}
     >
       {children}
@@ -808,7 +967,7 @@ function SecondaryButton({
     <button
       type="button"
       onClick={onClick}
-      className="rounded-lg px-3 py-1.5 text-xs font-medium transition"
+      className="rounded-lg px-3 py-1.5 text-xs font-medium transition active:scale-[0.98]"
       style={{
         background: 'var(--surface-subtle)',
         border: '1px solid var(--border-strong)',
@@ -820,19 +979,38 @@ function SecondaryButton({
   );
 }
 
-function StatCard({ label, value }: { label: string; value: string }) {
+function StatCard({
+  label,
+  value,
+  hint,
+  accent = false,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  accent?: boolean;
+}) {
   return (
     <div
-      className="rounded-xl p-4"
+      className="tf-card p-5"
       style={{
-        background: 'var(--surface)',
-        border: '1px solid var(--border)',
+        borderTop: accent ? '2px solid var(--accent)' : undefined,
       }}
     >
-      <div className="text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
+      <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>
         {label}
       </div>
-      <div className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums">{value}</div>
+      <div className="mt-2 flex items-baseline justify-between gap-2">
+        <div className="text-3xl font-semibold tracking-tight tabular-nums">{value}</div>
+        {hint && (
+          <span
+            className="rounded-full px-2 py-0.5 text-[10.5px] font-medium"
+            style={{ background: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+          >
+            {hint}
+          </span>
+        )}
+      </div>
     </div>
   );
 }

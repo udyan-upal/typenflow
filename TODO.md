@@ -67,9 +67,11 @@ Last updated: 2026-11-27
 ### M5 — Packaging, Distribution & Future Features
 - [ ] macOS packaging with `electron-builder` (`arm64`, hardened runtime, `build/entitlements.mac.plist`, signing, notarization, auto-update)
 - [ ] Generate macOS `.icns` app icon from `assets/logo.svg`
+- [ ] **Launch at Login**: register typenflow as a macOS login item via Electron `app.setLoginItemSettings({ openAtLogin: true, openAsHidden: true })` (backed by `SMAppService` on macOS 13+), so it starts silently in the menu bar at login. Expose a **Launch at Login** toggle in **Settings → General** (on by default after onboarding) and keep it in sync with **System Settings → General → Login Items**
 - [ ] Snippets / text expansion UI and trigger engine (backed by existing `snippets` table)
 - [ ] Encrypted iCloud Drive sync across Macs (F20)
 - [ ] Speech-to-text / voice input integration (future roadmap)
+- [ ] Silent active-window screenshot context: capture the active window silently (via macOS Screen Recording permission, excluding password managers & private windows) to feed visual/OCR context into suggestions for much higher context awareness
 - [ ] Manual app compatibility matrix (`docs/compat.md`) and `NSTextView` self-test in `typenflow-helper --selftest`
 
 ### Deferred — M2 (Gemma 4 E2B / MLX Sidecar)
