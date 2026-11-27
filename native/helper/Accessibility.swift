@@ -3,6 +3,7 @@ import ApplicationServices
 
 final class AccessibilityMonitor {
     private let spelling: SpellingService
+    private let screenContext: ScreenContextService
     private let ownPid = getpid()
     private var seq = 0
     private var lastTrusted = AXIsProcessTrusted()
@@ -33,8 +34,9 @@ final class AccessibilityMonitor {
         "com.figma.Desktop"
     ]
 
-    init(spelling: SpellingService) {
+    init(spelling: SpellingService, screenContext: ScreenContextService) {
         self.spelling = spelling
+        self.screenContext = screenContext
     }
 
     func start() {
@@ -60,7 +62,7 @@ final class AccessibilityMonitor {
             let trusted = AXIsProcessTrusted()
             if trusted != self.lastTrusted {
                 self.lastTrusted = trusted
-                JSONLEmitter.shared.send(PermMessage(trusted: trusted))
+                JSONLEmitter.shared.send(PermMessage(trusted: trusted, screenTrusted: self.screenContext.hasPermission()))
                 if trusted, let front = NSWorkspace.shared.frontmostApplication {
                     self.attachObserver(for: front.processIdentifier)
                     self.scheduleRefresh(delayMs: 50)
@@ -75,7 +77,7 @@ final class AccessibilityMonitor {
         let trusted = AXIsProcessTrustedWithOptions(options)
         if trusted != lastTrusted {
             lastTrusted = trusted
-            JSONLEmitter.shared.send(PermMessage(trusted: trusted))
+            JSONLEmitter.shared.send(PermMessage(trusted: trusted, screenTrusted: screenContext.hasPermission()))
         }
     }
 
@@ -249,6 +251,13 @@ final class AccessibilityMonitor {
         let fontInfo = resolveFontInfo(element: element, caretLoc: caretLoc)
         let spellResult = spelling.analyze(before: cleanBefore)
         let windowTitle = getFocusedWindowTitle(pid: frontApp.processIdentifier)
+        let elementId = Int(CFHash(element))
+        screenContext.captureIfNeeded(
+            pid: frontApp.processIdentifier,
+            bundleId: bundleId,
+            windowTitle: windowTitle,
+            elementId: elementId
+        )
 
         seq += 1
         let msg = ContextMessage(
@@ -258,7 +267,7 @@ final class AccessibilityMonitor {
             role: role,
             subrole: subrole,
             desc: desc,
-            elementId: Int(CFHash(element)),
+            elementId: elementId,
             before: cleanBefore,
             after: cleanAfter,
             selLen: selLen,

@@ -48,8 +48,15 @@ export interface HelperContext {
 }
 
 export type HelperMessage =
-  | { t: 'ready'; trusted: boolean; macos: string; fm: FoundationModelsAvailability }
-  | { t: 'perm'; trusted: boolean }
+  | {
+      t: 'ready';
+      trusted: boolean;
+      screenTrusted?: boolean;
+      macos: string;
+      fm: FoundationModelsAvailability;
+    }
+  | { t: 'perm'; trusted: boolean; screenTrusted?: boolean }
+  | { t: 'screen'; bundleId: string; windowTitle: string; text: string }
   | { t: 'app'; bundleId: string; name: string; pid: number }
   | HelperContext
   | { t: 'noctx'; reason: string }
@@ -77,8 +84,9 @@ export type HelperCommand =
   | { c: 'insert'; text: string; back?: number }
   | { c: 'refresh' }
   | { c: 'prompt' }
+  | { c: 'screen.prompt' }
   | { c: 'ignoreWords'; words: string[] }
-  | { c: 'config'; spell: boolean }
+  | { c: 'config'; spell?: boolean; screen?: boolean }
   | {
       c: 'fm.generate';
       id: string;

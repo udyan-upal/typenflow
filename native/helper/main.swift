@@ -9,15 +9,18 @@ func macOSVersionString() -> String {
 func runSelfTest(testFM: Bool) {
     let appleModel = AppleModelService()
     let spelling = SpellingService()
+    let screenContext = ScreenContextService()
 
     let fmStatus = appleModel.availabilityString()
     let trusted = AXIsProcessTrusted()
+    let screenTrusted = screenContext.hasPermission()
     let spellCheck = spelling.analyze(before: "I went to teh ")
 
     struct SelfTestReport: Encodable {
         let ok: Bool
         let macos: String
         let trusted: Bool
+        let screenTrusted: Bool
         let fm: String
         let spellTestTypoFix: String?
     }
@@ -26,13 +29,13 @@ func runSelfTest(testFM: Bool) {
         ok: true,
         macos: macOSVersionString(),
         trusted: trusted,
+        screenTrusted: screenTrusted,
         fm: fmStatus,
         spellTestTypoFix: spellCheck.typo?.fix
     )
     JSONLEmitter.shared.send(report)
 
     if testFM {
-        let sem = DispatchSemaphore(value: 0)
         appleModel.generate(
             id: "selftest",
             instructions: "You are an autocomplete engine. Continue the user's text from the cursor. Output ONLY the continuation, no quotes, no explanation. Max 5 words.",
@@ -40,11 +43,6 @@ func runSelfTest(testFM: Bool) {
             maxTokens: 16,
             temperature: 0.2
         )
-        // Wait up to 8s for FoundationModels response
-        DispatchQueue.global().asyncAfter(deadline: .now() + 8.0) {
-            sem.signal()
-        }
-        // Pump runloop briefly while waiting
         let deadline = Date().addingTimeInterval(6.0)
         while Date() < deadline {
             RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.1))
@@ -60,19 +58,20 @@ if args.contains("--selftest") {
     runSelfTest(testFM: args.contains("--test-fm"))
 }
 
-// Initialize NSApplication in accessory/prohibited mode so Cocoa & AX work cleanly
 let app = NSApplication.shared
 app.setActivationPolicy(.prohibited)
 
 let spelling = SpellingService()
 let appleModel = AppleModelService()
-let axMonitor = AccessibilityMonitor(spelling: spelling)
+let screenContext = ScreenContextService()
+let axMonitor = AccessibilityMonitor(spelling: spelling, screenContext: screenContext)
 let eventTap = EventTapManager(
     onTyping: { axMonitor.scheduleRefresh(delayMs: 30) },
     onMouse: { axMonitor.scheduleRefresh(delayMs: 40) }
 )
 
 let trusted = AXIsProcessTrusted()
+let screenTrusted = screenContext.hasPermission()
 let fmStatus = appleModel.availabilityString()
 
 axMonitor.start()
@@ -80,22 +79,28 @@ if trusted {
     _ = eventTap.start()
 }
 
-// Periodically ensure event tap starts once permission is granted
+var lastScreenTrusted = screenTrusted
 Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { _ in
-    if AXIsProcessTrusted() {
+    let axNow = AXIsProcessTrusted()
+    if axNow {
         _ = eventTap.start()
+    }
+    let scNow = screenContext.hasPermission()
+    if scNow != lastScreenTrusted {
+        lastScreenTrusted = scNow
+        JSONLEmitter.shared.send(PermMessage(trusted: axNow, screenTrusted: scNow))
     }
 }
 
 JSONLEmitter.shared.send(
     ReadyMessage(
         trusted: trusted,
+        screenTrusted: screenTrusted,
         macos: macOSVersionString(),
         fm: fmStatus
     )
 )
 
-// Read newline-delimited JSON commands from stdin on a background queue
 let stdinQueue = DispatchQueue(label: "dev.typenflow.helper.stdin")
 stdinQueue.async {
     let decoder = JSONDecoder()
@@ -126,11 +131,17 @@ stdinQueue.async {
                 axMonitor.readContext()
             case "prompt":
                 axMonitor.promptForPermission()
+            case "screen.prompt":
+                let granted = screenContext.requestPermission()
+                JSONLEmitter.shared.send(PermMessage(trusted: AXIsProcessTrusted(), screenTrusted: granted))
             case "ignoreWords":
                 spelling.setIgnoredWords(cmd.words ?? [])
             case "config":
                 if let spell = cmd.spell {
                     spelling.enabled = spell
+                }
+                if let screen = cmd.screen {
+                    screenContext.enabled = screen
                 }
             case "fm.prewarm":
                 appleModel.prewarm(instructions: cmd.instructions)
@@ -154,7 +165,6 @@ stdinQueue.async {
             }
         }
     }
-    // Stdin closed -> parent exited
     DispatchQueue.main.async {
         exit(0)
     }

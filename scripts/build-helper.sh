@@ -12,6 +12,8 @@ swiftc -O \
   -target arm64-apple-macos14 \
   -framework Cocoa \
   -framework ApplicationServices \
+  -framework ScreenCaptureKit \
+  -framework Vision \
   -Xlinker -weak_framework -Xlinker FoundationModels \
   "$ROOT_DIR"/native/helper/*.swift \
   -o "$OUT_BIN"

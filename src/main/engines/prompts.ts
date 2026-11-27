@@ -58,6 +58,10 @@ export function buildAppleUserPrompt(req: CompletionRequest): string {
     lines.push(`Preferred terms: ${req.personal.vocab.slice(0, 30).join(', ')}`);
   }
 
+  if (req.screenContext && req.screenContext.trim().length > 0) {
+    lines.push(`Visible screen context (for background understanding only): ${req.screenContext.trim().slice(0, 800)}`);
+  }
+
   const beforeTail = req.before.slice(-1500);
   const afterHead = req.after.slice(0, 300);
 

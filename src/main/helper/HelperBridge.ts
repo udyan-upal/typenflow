@@ -11,6 +11,7 @@ import type {
 export interface HelperStatus {
   running: boolean;
   trusted: boolean;
+  screenTrusted: boolean;
   macos: string;
   fm: FoundationModelsAvailability;
   activeApp: { bundleId: string; name: string };
@@ -24,6 +25,7 @@ export class HelperBridge extends EventEmitter {
   public status: HelperStatus = {
     running: false,
     trusted: false,
+    screenTrusted: false,
     macos: '',
     fm: 'unknown',
     activeApp: { bundleId: '', name: '' },
@@ -139,12 +141,16 @@ export class HelperBridge extends EventEmitter {
       case 'ready':
         this.restarts = 0;
         this.status.trusted = msg.trusted;
+        this.status.screenTrusted = Boolean(msg.screenTrusted);
         this.status.macos = msg.macos;
         this.status.fm = msg.fm;
         this.emit('status', this.status);
         break;
       case 'perm':
         this.status.trusted = msg.trusted;
+        if (typeof msg.screenTrusted === 'boolean') {
+          this.status.screenTrusted = msg.screenTrusted;
+        }
         this.emit('status', this.status);
         break;
       case 'app':

@@ -3,14 +3,24 @@ import type {
   AppRule,
   AppRuleMode,
   AppSettings,
+  CodeEditorMode,
   GhostColorPreset,
   HelperStatus,
+  PersonalizationData,
   StatsSummary,
   SuggestionLength,
   ThemeMode,
 } from './types';
 
-type Tab = 'onboarding' | 'general' | 'apps' | 'shortcuts' | 'stats' | 'diagnostics';
+type Tab =
+  | 'onboarding'
+  | 'general'
+  | 'apps'
+  | 'personalization'
+  | 'battery'
+  | 'shortcuts'
+  | 'stats'
+  | 'diagnostics';
 
 const GHOST_COLORS: Array<{
   id: GhostColorPreset;
@@ -89,6 +99,26 @@ const TABS: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
     ),
   },
   {
+    id: 'personalization',
+    label: 'Personalization',
+    icon: (
+      <svg className="h-[15px] w-[15px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+      </svg>
+    ),
+  },
+  {
+    id: 'battery',
+    label: 'Battery',
+    icon: (
+      <svg className="h-[15px] w-[15px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="2" y="7" width="16" height="10" rx="2" />
+        <line x1="22" y1="11" x2="22" y2="13" />
+      </svg>
+    ),
+  },
+  {
     id: 'shortcuts',
     label: 'Shortcuts',
     icon: (
@@ -153,27 +183,40 @@ export default function App() {
   const [apps, setApps] = useState<AppRule[]>([]);
   const [appQuery, setAppQuery] = useState('');
   const [stats, setStats] = useState<StatsSummary | null>(null);
+  const [personal, setPersonal] = useState<PersonalizationData>({ sampleCount: 0, vocab: [] });
+  const [newTerm, setNewTerm] = useState('');
+  const [exportMsg, setExportMsg] = useState('');
+  const [confirmWipe, setConfirmWipe] = useState(false);
+  const [onBattery, setOnBattery] = useState(false);
   const [diagnostics, setDiagnostics] = useState<Record<string, unknown> | null>(null);
   const [copied, setCopied] = useState(false);
   const [effectiveTheme, setEffectiveTheme] = useState<'light' | 'dark'>('light');
 
   const loadAll = async () => {
-    const [s, st, ap, stat] = await Promise.all([
+    const [s, st, ap, stat, pers, batt] = await Promise.all([
       window.typenflow.getSettings(),
       window.typenflow.getStatus(),
       window.typenflow.listApps(),
       window.typenflow.getStats(),
+      window.typenflow.getPersonalization(),
+      window.typenflow.getBatteryStatus(),
     ]);
     setSettings(s);
     setStatus(st);
     setApps(ap);
     setStats(stat);
+    setPersonal(pers);
+    setOnBattery(batt.onBattery);
   };
 
   useEffect(() => {
     void loadAll();
     const offStatus = window.typenflow.onStatusChanged((next) => {
       setStatus((prev) => ({ ...(prev ?? next), ...next }));
+      if (typeof next.onBattery === 'boolean') setOnBattery(next.onBattery);
+    });
+    const offBatt = window.typenflow.onBatteryChanged(({ onBattery: b }) => {
+      setOnBattery(b);
     });
     const offNav = window.typenflow.onNavigate((nextView) => {
       setTab(nextView === 'onboarding' ? 'onboarding' : 'general');
@@ -181,6 +224,7 @@ export default function App() {
     });
     return () => {
       offStatus();
+      offBatt();
       offNav();
     };
   }, []);
@@ -207,6 +251,11 @@ export default function App() {
       void window.typenflow.getStats().then(setStats);
     } else if (tab === 'apps') {
       void window.typenflow.listApps().then(setApps);
+    } else if (tab === 'personalization') {
+      void window.typenflow.getPersonalization().then(setPersonal);
+      setConfirmWipe(false);
+    } else if (tab === 'battery') {
+      void window.typenflow.getBatteryStatus().then((b) => setOnBattery(b.onBattery));
     }
   }, [tab]);
 
@@ -239,10 +288,10 @@ export default function App() {
   const activeGhostPreview =
     effectiveTheme === 'dark' ? activeColorObj.previewDark : activeColorObj.previewLight;
 
-  const acceptanceRate =
-    stats && stats.allTime.shown > 0
-      ? Math.round((stats.allTime.accepted / stats.allTime.shown) * 100)
-      : 0;
+  const maxDailyWords = Math.max(
+    1,
+    ...(stats?.last7Days.daily.map((d) => d.wordsSaved) ?? [1])
+  );
 
   return (
     <div className="flex h-screen flex-col select-none">
@@ -286,7 +335,7 @@ export default function App() {
           }}
         >
           <nav>
-            <ul className="space-y-1">
+            <ul className="space-y-0.5">
               {TABS.map((t) => {
                 const active = tab === t.id;
                 return (
@@ -424,9 +473,28 @@ export default function App() {
                   )}
                 </Row>
 
+                <Row
+                  title="Screen context (optional)"
+                  badge="3"
+                  description="Reads on-screen window text in RAM once per context (never saved)."
+                >
+                  {status.screenTrusted ? (
+                    <StatusPill>Granted ✓</StatusPill>
+                  ) : (
+                    <SecondaryButton
+                      onClick={async () => {
+                        await window.typenflow.promptScreenRecording();
+                        await patchSettings({ screenContext: true });
+                      }}
+                    >
+                      Grant Permission
+                    </SecondaryButton>
+                  )}
+                </Row>
+
                 <div className="px-5 py-4">
                   <div className="flex items-center gap-2">
-                    <StepBadge>3</StepBadge>
+                    <StepBadge>4</StepBadge>
                     <div className="text-[13.5px] font-medium">Try it out</div>
                   </div>
                   <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
@@ -576,11 +644,7 @@ export default function App() {
                   </div>
                 </Row>
 
-                {/* Redesigned Single-Row Ghost Text Color Swatch Strip + Live Preview */}
-                <div
-                  className="space-y-3.5 px-5 py-4"
-                  style={{ borderBottom: '1px solid var(--border)' }}
-                >
+                <div className="space-y-3.5 px-5 py-4">
                   <div className="flex items-baseline justify-between">
                     <div>
                       <div className="text-[13.5px] font-medium">Ghost text color</div>
@@ -596,7 +660,6 @@ export default function App() {
                     </span>
                   </div>
 
-                  {/* Balanced 5-column swatch selector — never wraps awkwardly */}
                   <div className="grid grid-cols-5 gap-2">
                     {GHOST_COLORS.map((c) => {
                       const active = (settings.ghostColor ?? 'auto') === c.id;
@@ -635,7 +698,6 @@ export default function App() {
                     })}
                   </div>
 
-                  {/* Crisp Live Editor Preview */}
                   <div
                     className="flex items-center justify-between rounded-xl px-4 py-3 text-[13.5px]"
                     style={{
@@ -653,37 +715,51 @@ export default function App() {
                     <kbd className="tf-kbd ml-3 shrink-0 !px-1.5 !py-0.5 !text-[10px]">Tab</kbd>
                   </div>
                 </div>
-
-                <div className="px-5 py-4">
-                  <label className="block text-[13.5px] font-medium">About me</label>
-                  <p className="mt-0.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
-                    Optional role, name, or tone hint injected into Apple Intelligence prompts.
-                  </p>
-                  <textarea
-                    rows={2}
-                    value={settings.aboutMe}
-                    onChange={(e) => void patchSettings({ aboutMe: e.target.value })}
-                    placeholder="e.g. Software engineer, concise and friendly tone."
-                    className="mt-2.5 w-full select-text rounded-xl px-3.5 py-2.5 text-xs outline-none transition"
-                    style={{
-                      background: 'var(--surface-subtle)',
-                      border: '1px solid var(--border-strong)',
-                      color: 'var(--text-primary)',
-                    }}
-                  />
-                </div>
               </Card>
             </div>
           )}
 
           {tab === 'apps' && (
-            <div key="apps" className="tf-animate-in mx-auto max-w-xl space-y-4">
-              <div className="flex items-end justify-between gap-4">
-                <PageHeader
-                  title="Apps"
-                  subtitle="Control where typenflow runs. Password managers are always off."
-                  noMargin
+            <div key="apps" className="tf-animate-in mx-auto max-w-xl pb-6">
+              <PageHeader
+                title="Apps"
+                subtitle="Control where typenflow runs. Password managers are always off."
+              />
+
+              <SectionLabel>Developer Tools</SectionLabel>
+              <Card>
+                <Row
+                  title="Code editors (VS Code, Cursor, Zed, JetBrains)"
+                  description="Off by default so typenflow doesn't collide with code autocomplete."
+                >
+                  <select
+                    value={settings.codeEditors}
+                    onChange={(e) =>
+                      void patchSettings({ codeEditors: e.target.value as CodeEditorMode })
+                    }
+                    className="tf-select"
+                  >
+                    <option value="off">Off</option>
+                    <option value="chat_only">AI Chat Only</option>
+                    <option value="everywhere">Everywhere</option>
+                  </select>
+                </Row>
+
+                <ToggleRow
+                  label="Terminal AI agents"
+                  description="Auto-enable in terminals only when Claude Code, Codex, OpenCode, or Copilot CLI is detected."
+                  checked={settings.terminalAgents}
+                  onChange={(v) => void patchSettings({ terminalAgents: v })}
                 />
+              </Card>
+
+              <div className="mb-2 mt-6 flex items-end justify-between gap-4">
+                <div
+                  className="ml-1 text-[11px] font-semibold uppercase tracking-wider"
+                  style={{ color: 'var(--text-tertiary)' }}
+                >
+                  Installed Apps ({filteredApps.length})
+                </div>
                 <input
                   type="search"
                   value={appQuery}
@@ -701,14 +777,16 @@ export default function App() {
               <Card>
                 {filteredApps.length === 0 ? (
                   <div className="px-5 py-8 text-center text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                    No matching apps.
+                    No matching installed apps.
                   </div>
                 ) : (
                   filteredApps.map((rule) => (
                     <Row
                       key={rule.bundleId}
                       title={rule.name}
-                      description={rule.locked ? `${rule.bundleId} · Always off for security` : rule.bundleId}
+                      description={
+                        rule.locked ? `${rule.bundleId} · Always off for security` : rule.bundleId
+                      }
                     >
                       <select
                         value={rule.mode}
@@ -736,6 +814,289 @@ export default function App() {
             </div>
           )}
 
+          {tab === 'personalization' && (
+            <div key="personalization" className="tf-animate-in mx-auto max-w-xl pb-6">
+              <PageHeader
+                title="Personalization"
+                subtitle="Opt-in local learning. Secrets are stripped and samples are encrypted with AES-256-GCM."
+              />
+
+              <SectionLabel>Learning &amp; Privacy</SectionLabel>
+              <Card>
+                <ToggleRow
+                  label="Learn from my writing"
+                  description="Records sanitized writing diffs locally after 3s idle to learn names and vocabulary."
+                  checked={settings.learn}
+                  onChange={(v) => void patchSettings({ learn: v })}
+                />
+
+                <ToggleRow
+                  label="Screen context awareness"
+                  description="Captures the active window once per context in RAM only (never saved to disk) to ground suggestions and extract domain vocabulary."
+                  checked={settings.screenContext}
+                  onChange={async (v) => {
+                    await patchSettings({ screenContext: v });
+                    if (v && !status.screenTrusted) {
+                      await window.typenflow.promptScreenRecording();
+                    }
+                  }}
+                />
+
+                {settings.screenContext && !status.screenTrusted && (
+                  <Row
+                    title="Screen Recording permission needed"
+                    description="Grant Screen Recording access in System Settings so typenflow can read on-screen context."
+                  >
+                    <div className="flex items-center gap-2">
+                      <SecondaryButton
+                        onClick={() => void window.typenflow.openScreenRecording()}
+                      >
+                        Open Settings
+                      </SecondaryButton>
+                      <PrimaryButton
+                        onClick={() => void window.typenflow.promptScreenRecording()}
+                      >
+                        Grant
+                      </PrimaryButton>
+                    </div>
+                  </Row>
+                )}
+
+                <Row
+                  title="Data retention"
+                  description={`Currently storing ${personal.sampleCount} encrypted sample${personal.sampleCount === 1 ? '' : 's'}.`}
+                >
+                  <select
+                    value={settings.retentionDays}
+                    onChange={(e) => void patchSettings({ retentionDays: Number(e.target.value) })}
+                    className="tf-select"
+                  >
+                    <option value={30}>30 days</option>
+                    <option value={90}>90 days</option>
+                    <option value={365}>1 year</option>
+                    <option value={0}>Forever</option>
+                  </select>
+                </Row>
+
+                <div className="px-5 py-4">
+                  <label className="block text-[13.5px] font-medium">About me</label>
+                  <p className="mt-0.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
+                    Optional role, name, or sign-off added to Apple Intelligence prompts.
+                  </p>
+                  <textarea
+                    rows={2}
+                    value={settings.aboutMe}
+                    onChange={(e) => void patchSettings({ aboutMe: e.target.value })}
+                    placeholder="e.g. Software engineer, concise and friendly tone."
+                    className="mt-2.5 w-full select-text rounded-xl px-3.5 py-2.5 text-xs outline-none"
+                    style={{
+                      background: 'var(--surface-subtle)',
+                      border: '1px solid var(--border-strong)',
+                      color: 'var(--text-primary)',
+                    }}
+                  />
+                </div>
+              </Card>
+
+              <SectionLabel>Vocabulary ({personal.vocab.length})</SectionLabel>
+              <Card>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const trimmed = newTerm.trim();
+                    if (trimmed.length < 2) return;
+                    const next = await window.typenflow.addVocab(trimmed, 'word');
+                    setPersonal(next);
+                    setNewTerm('');
+                  }}
+                  className="flex items-center gap-2 px-5 py-3.5"
+                  style={{ borderBottom: '1px solid var(--border)' }}
+                >
+                  <input
+                    type="text"
+                    value={newTerm}
+                    onChange={(e) => setNewTerm(e.target.value)}
+                    placeholder="Add a name, product, or custom term…"
+                    className="flex-1 select-text rounded-lg px-3 py-1.5 text-xs outline-none"
+                    style={{
+                      background: 'var(--surface-subtle)',
+                      border: '1px solid var(--border-strong)',
+                      color: 'var(--text-primary)',
+                    }}
+                  />
+                  <PrimaryButton onClick={() => {}}>Add Term</PrimaryButton>
+                </form>
+
+                {personal.vocab.length === 0 ? (
+                  <div className="px-5 py-7 text-center text-xs" style={{ color: 'var(--text-tertiary)' }}>
+                    No vocabulary terms yet. Add terms manually or turn on &ldquo;Learn from my writing&rdquo;.
+                  </div>
+                ) : (
+                  <div className="max-h-60 overflow-y-auto">
+                    {personal.vocab.map((item) => (
+                      <div
+                        key={item.term}
+                        className="tf-row flex items-center justify-between gap-3 px-5 py-2.5 last:border-b-0"
+                        style={{ borderBottom: '1px solid var(--border)' }}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`text-[13px] font-medium ${item.blocked ? 'line-through opacity-50' : ''}`}
+                          >
+                            {item.term}
+                          </span>
+                          <span
+                            className="rounded px-1.5 py-0.5 text-[10px] font-medium"
+                            style={{
+                              background: 'var(--surface-subtle)',
+                              color: 'var(--text-tertiary)',
+                            }}
+                          >
+                            {item.kind} · {item.count}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const next = await window.typenflow.pinVocab(item.term, !item.pinned);
+                              setPersonal((p) => ({ ...p, vocab: next }));
+                            }}
+                            className="rounded-md px-2 py-1 text-[11px] font-medium transition"
+                            style={{
+                              background: item.pinned ? 'var(--accent-soft)' : 'var(--surface-subtle)',
+                              color: item.pinned ? 'var(--accent-text)' : 'var(--text-secondary)',
+                            }}
+                          >
+                            {item.pinned ? 'Pinned' : 'Pin'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const next = await window.typenflow.blockVocab(
+                                item.term,
+                                !item.blocked
+                              );
+                              setPersonal((p) => ({ ...p, vocab: next }));
+                            }}
+                            className="rounded-md px-2 py-1 text-[11px] font-medium transition"
+                            style={{
+                              background: 'var(--surface-subtle)',
+                              color: 'var(--text-secondary)',
+                            }}
+                          >
+                            {item.blocked ? 'Unblock' : 'Block'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const next = await window.typenflow.removeVocab(item.term);
+                              setPersonal((p) => ({ ...p, vocab: next }));
+                            }}
+                            className="rounded-md px-2 py-1 text-[11px] font-medium transition"
+                            style={{
+                              background: 'var(--surface-subtle)',
+                              color: 'var(--text-tertiary)',
+                            }}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Card>
+
+              <SectionLabel>Data Management</SectionLabel>
+              <Card>
+                <Row
+                  title="Export learned data"
+                  description={exportMsg || 'Save your decrypted vocabulary and writing samples as JSON.'}
+                >
+                  <SecondaryButton
+                    onClick={async () => {
+                      const res = await window.typenflow.exportLearnedData();
+                      if (res.saved) {
+                        setExportMsg(`Exported to ${res.path}`);
+                      }
+                    }}
+                  >
+                    Export JSON
+                  </SecondaryButton>
+                </Row>
+
+                <Row
+                  title="Wipe all learned data"
+                  description="Permanently deletes all encrypted samples and learned vocabulary."
+                >
+                  {confirmWipe ? (
+                    <div className="flex items-center gap-2">
+                      <SecondaryButton onClick={() => setConfirmWipe(false)}>Cancel</SecondaryButton>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const cleared = await window.typenflow.wipeLearnedData();
+                          setPersonal(cleared);
+                          setConfirmWipe(false);
+                        }}
+                        className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-red-700"
+                      >
+                        Confirm Wipe
+                      </button>
+                    </div>
+                  ) : (
+                    <SecondaryButton onClick={() => setConfirmWipe(true)}>Wipe All</SecondaryButton>
+                  )}
+                </Row>
+              </Card>
+            </div>
+          )}
+
+          {tab === 'battery' && (
+            <div key="battery" className="tf-animate-in mx-auto max-w-xl space-y-5">
+              <div className="flex items-start justify-between gap-4">
+                <PageHeader
+                  title="Battery"
+                  subtitle="Reduce background on-device inference when your MacBook is unplugged."
+                  noMargin
+                />
+                <span
+                  className="rounded-full px-3 py-1 text-[11px] font-semibold"
+                  style={{
+                    background: onBattery ? 'var(--accent-soft)' : 'var(--success-soft)',
+                    color: onBattery ? 'var(--accent-text)' : 'var(--success)',
+                  }}
+                >
+                  {onBattery ? 'On Battery' : 'Plugged In'}
+                </span>
+              </div>
+
+              <Card>
+                <ToggleRow
+                  label="On-request only (⌥Tab)"
+                  description="Pause automatic suggestions on battery and trigger completions manually with Option+Tab."
+                  checked={settings.battery.onRequestOnly}
+                  onChange={(v) =>
+                    void patchSettings({
+                      battery: { ...settings.battery, onRequestOnly: v },
+                    })
+                  }
+                />
+                <ToggleRow
+                  label="Shorter suggestions on battery"
+                  description="Automatically cap suggestion length to Short (~3 words) while unplugged."
+                  checked={settings.battery.shorter}
+                  onChange={(v) =>
+                    void patchSettings({
+                      battery: { ...settings.battery, shorter: v },
+                    })
+                  }
+                />
+              </Card>
+            </div>
+          )}
+
           {tab === 'shortcuts' && (
             <div key="shortcuts" className="tf-animate-in mx-auto max-w-xl space-y-4">
               <PageHeader
@@ -753,6 +1114,7 @@ export default function App() {
                   ],
                   ['`', 'Accept whole suggestion'],
                   ['⇧ Tab', 'Accept whole suggestion'],
+                  ['⌥ Tab', 'Request suggestion manually (Battery on-request mode)'],
                   ['1 – 5', 'Pick numbered word alternative or emoji'],
                   [':shortcode', 'Open emoji picker (e.g. :fire, :rocket)'],
                   ['↑ / ↓ / ↵', 'Navigate and insert emoji'],
@@ -767,21 +1129,65 @@ export default function App() {
           )}
 
           {tab === 'stats' && stats && (
-            <div key="stats" className="tf-animate-in mx-auto max-w-xl space-y-4">
+            <div key="stats" className="tf-animate-in mx-auto max-w-xl space-y-5 pb-6">
               <PageHeader
                 title="Stats"
                 subtitle="Stored locally in SQLite. Only counts and latency—never your typed text."
               />
+
               <div className="grid grid-cols-2 gap-3.5">
                 <StatCard label="Words saved today" value={String(stats.today.wordsSaved)} accent />
-                <StatCard label="Characters saved today" value={String(stats.today.charsSaved)} />
-                <StatCard label="Avg latency today" value={`${stats.today.avgLatencyMs} ms`} />
+                <StatCard
+                  label="Last 7 days"
+                  value={String(stats.last7Days.wordsSaved)}
+                  hint={`${stats.last7Days.acceptanceRate}% accept`}
+                />
                 <StatCard
                   label="All-time words saved"
                   value={String(stats.allTime.wordsSaved)}
-                  hint={`${acceptanceRate}% acceptance`}
+                  hint={`${stats.allTime.acceptanceRate}% accept`}
+                />
+                <StatCard
+                  label="Latency (p50 / p95)"
+                  value={`${stats.latency.p50Ms} / ${stats.latency.p95Ms} ms`}
+                  hint={`${stats.latency.sampleCount} samples`}
                 />
               </div>
+
+              {stats.last7Days.daily.length > 0 && (
+                <>
+                  <SectionLabel>7-Day Activity</SectionLabel>
+                  <Card>
+                    <div className="space-y-2.5 p-5">
+                      {stats.last7Days.daily.map((d) => {
+                        const pct = Math.max(4, Math.round((d.wordsSaved / maxDailyWords) * 100));
+                        return (
+                          <div key={d.day} className="flex items-center gap-3 text-xs">
+                            <span
+                              className="w-20 shrink-0 tabular-nums"
+                              style={{ color: 'var(--text-secondary)' }}
+                            >
+                              {d.day.slice(5)}
+                            </span>
+                            <div
+                              className="h-2 flex-1 overflow-hidden rounded-full"
+                              style={{ background: 'var(--surface-subtle)' }}
+                            >
+                              <div
+                                className="h-full rounded-full"
+                                style={{ width: `${pct}%`, background: 'var(--accent)' }}
+                              />
+                            </div>
+                            <span className="w-16 shrink-0 text-right font-medium tabular-nums">
+                              {d.wordsSaved} w
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </Card>
+                </>
+              )}
             </div>
           )}
 
@@ -951,7 +1357,7 @@ function PrimaryButton({
 }) {
   return (
     <button
-      type="button"
+      type="submit"
       onClick={onClick}
       className="rounded-lg px-3.5 py-1.5 text-xs font-medium text-white shadow-sm transition hover:opacity-90 active:scale-[0.98]"
       style={{ background: 'var(--accent)' }}
@@ -1006,7 +1412,7 @@ function StatCard({
         {label}
       </div>
       <div className="mt-2 flex items-baseline justify-between gap-2">
-        <div className="text-3xl font-semibold tracking-tight tabular-nums">{value}</div>
+        <div className="text-2xl font-semibold tracking-tight tabular-nums">{value}</div>
         {hint && (
           <span
             className="rounded-full px-2 py-0.5 text-[10.5px] font-medium"

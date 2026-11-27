@@ -1,14 +1,28 @@
-import { app, BrowserWindow, Menu, Tray, nativeImage, nativeTheme, screen } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  Menu,
+  Tray,
+  nativeImage,
+  nativeTheme,
+  safeStorage,
+  screen,
+} from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { openDatabase } from './db';
 import { AppRulesRepo } from './db/repos/appRules';
 import { EventsRepo } from './db/repos/events';
+import { SamplesRepo } from './db/repos/samples';
 import { AppSettings, SettingsRepo } from './db/repos/settings';
+import { VocabRepo } from './db/repos/vocab';
 import { AppleEngine } from './engines/AppleEngine';
 import { HelperBridge } from './helper/HelperBridge';
 import type { HelperMessage } from './helper/types';
 import { registerIpcHandlers } from './ipc';
+import { SampleCrypto } from './personal/crypto';
+import { WritingRecorder } from './personal/Recorder';
+import { BatteryMonitor } from './power/Battery';
 import { AppRulesService } from './rules/AppRules';
 import { OverlayRenderPayload, SuggestionEngine } from './suggest/SuggestionEngine';
 
@@ -202,10 +216,10 @@ function openSettingsWindow(initialView: 'settings' | 'onboarding' = 'settings')
   }
 
   settingsWin = new BrowserWindow({
-    width: 780,
-    height: 560,
-    minWidth: 640,
-    minHeight: 460,
+    width: 820,
+    height: 600,
+    minWidth: 660,
+    minHeight: 480,
     title: 'typenflow',
     titleBarStyle: 'hiddenInset',
     webPreferences: {
@@ -229,7 +243,7 @@ function openSettingsWindow(initialView: 'settings' | 'onboarding' = 'settings')
   });
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   if (app.dock) {
     app.dock.hide();
   }
@@ -237,12 +251,23 @@ app.whenReady().then(() => {
   const db = openDatabase();
   const settingsRepo = new SettingsRepo(db);
   nativeTheme.themeSource = settingsRepo.get('theme');
+
   const appRulesRepo = new AppRulesRepo(db);
   const eventsRepo = new EventsRepo(db);
+  const samplesRepo = new SamplesRepo(db);
+  const vocabRepo = new VocabRepo(db);
   const appRules = new AppRulesService(appRulesRepo);
 
   const helper = new HelperBridge(resolveHelperPath());
   const appleEngine = new AppleEngine(helper);
+  const sampleCrypto = new SampleCrypto(undefined, safeStorage);
+  await sampleCrypto.init();
+  const recorder = new WritingRecorder(settingsRepo, samplesRepo, vocabRepo, sampleCrypto, helper);
+  const battery = new BatteryMonitor();
+  battery.start();
+
+  // Prune expired samples per retentionDays on startup
+  recorder.pruneRetention();
 
   overlayWin = createOverlayWindow();
 
@@ -252,7 +277,12 @@ app.whenReady().then(() => {
     settingsRepo,
     appRules,
     eventsRepo,
-    renderOverlay
+    renderOverlay,
+    {
+      vocabRepo,
+      recorder,
+      isOnBattery: () => battery.isOnBattery(),
+    }
   );
 
   const updateTray = () => {
@@ -264,9 +294,11 @@ app.whenReady().then(() => {
       settings.engine === 'apple'
         ? `Apple Model (${helper.status.fm})`
         : 'Gemma 4 E2B (MLX)';
+    const batteryNote =
+      battery.isOnBattery() && settings.battery.onRequestOnly ? ' · Battery (⌥Tab)' : '';
 
     const menu = Menu.buildFromTemplate([
-      { label: `typenflow — ${engineLabel}`, enabled: false },
+      { label: `typenflow — ${engineLabel}${batteryNote}`, enabled: false },
       {
         label: helper.status.trusted
           ? `Words saved today: ${stats.today.wordsSaved}`
@@ -342,22 +374,50 @@ app.whenReady().then(() => {
     appRulesRepo,
     appRules,
     eventsRepo,
+    samplesRepo,
+    vocabRepo,
+    recorder,
+    battery,
     helper,
     onSettingsChanged: (updated: AppSettings) => {
+      helper.send({ c: 'config', screen: updated.screenContext });
+      if (!updated.screenContext) {
+        suggestionEngine.clearScreenContext();
+      }
       if (!updated.enabled) {
         suggestionEngine.dismiss('none');
+      } else if (battery.isOnBattery() && updated.battery.onRequestOnly) {
+        helper.arm({ trigger: true });
       }
       updateTray();
     },
+  });
+
+  battery.on('change', (onBattery: boolean) => {
+    const settings = settingsRepo.getAll();
+    helper.arm({ trigger: Boolean(onBattery && settings.battery.onRequestOnly) });
+    updateTray();
+    if (settingsWin && !settingsWin.isDestroyed()) {
+      settingsWin.webContents.send('battery:changed', { onBattery });
+    }
   });
 
   helper.on('status', (status) => {
     if (status.fm === 'available') {
       void appleEngine.warmup();
     }
+    recorder.syncIgnoreWords();
+    const settings = settingsRepo.getAll();
+    helper.send({ c: 'config', screen: settings.screenContext });
+    if (battery.isOnBattery() && settings.battery.onRequestOnly) {
+      helper.arm({ trigger: true });
+    }
     updateTray();
     if (settingsWin && !settingsWin.isDestroyed()) {
-      settingsWin.webContents.send('status:changed', status);
+      settingsWin.webContents.send('status:changed', {
+        ...status,
+        onBattery: battery.isOnBattery(),
+      });
     }
   });
 
@@ -365,6 +425,9 @@ app.whenReady().then(() => {
     switch (msg.t) {
       case 'app':
         appRules.recordSeen(msg.bundleId, msg.name);
+        break;
+      case 'screen':
+        suggestionEngine.handleScreenContext(msg);
         break;
       case 'ctx':
         suggestionEngine.handleContext(msg);
@@ -390,7 +453,6 @@ app.whenReady().then(() => {
 
   helper.start();
 
-  // Show onboarding on first launch or if Accessibility is not yet granted
   const initialSettings = settingsRepo.getAll();
   if (!initialSettings.onboardingDone) {
     openSettingsWindow('onboarding');
@@ -398,6 +460,7 @@ app.whenReady().then(() => {
 
   app.on('before-quit', () => {
     if (pauseTimer) clearTimeout(pauseTimer);
+    recorder.flush();
     helper.stop();
     db.close();
   });

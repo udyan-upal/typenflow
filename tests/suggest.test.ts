@@ -25,7 +25,7 @@ function makeCtx(overrides: Partial<HelperContext> = {}): HelperContext {
 
 describe('shouldSuggest gates', () => {
   it('passes for normal editable field with text before caret', () => {
-    const res = shouldSuggest(makeCtx(), DEFAULT_SETTINGS, { allowed: true, kind: 'notes' });
+    const res = shouldSuggest(makeCtx(), DEFAULT_SETTINGS, { allowed: true, kind: 'notes', recordAllowed: true });
     expect(res.pass).toBe(true);
   });
 
@@ -33,7 +33,7 @@ describe('shouldSuggest gates', () => {
     const res = shouldSuggest(
       makeCtx({ role: 'AXSecureTextField' }),
       DEFAULT_SETTINGS,
-      { allowed: true, kind: 'notes' }
+      { allowed: true, kind: 'notes', recordAllowed: true }
     );
     expect(res.pass).toBe(false);
   });
@@ -42,7 +42,7 @@ describe('shouldSuggest gates', () => {
     const res = shouldSuggest(
       makeCtx({ after: ' rest of line' }),
       DEFAULT_SETTINGS,
-      { allowed: true, kind: 'notes' }
+      { allowed: true, kind: 'notes', recordAllowed: true }
     );
     expect(res.pass).toBe(false);
   });
@@ -51,7 +51,7 @@ describe('shouldSuggest gates', () => {
     const res = shouldSuggest(
       makeCtx({ after: '\nnext line' }),
       DEFAULT_SETTINGS,
-      { allowed: true, kind: 'notes' }
+      { allowed: true, kind: 'notes', recordAllowed: true }
     );
     expect(res.pass).toBe(true);
   });
@@ -60,7 +60,7 @@ describe('shouldSuggest gates', () => {
     const res = shouldSuggest(
       makeCtx({ before: 'Sounds good.' }),
       DEFAULT_SETTINGS,
-      { allowed: true, kind: 'notes' }
+      { allowed: true, kind: 'notes', recordAllowed: true }
     );
     expect(res.pass).toBe(false);
   });

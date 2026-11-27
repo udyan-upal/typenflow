@@ -27,6 +27,7 @@ struct TypoPayload: Encodable {
 struct ReadyMessage: Encodable {
     let t = "ready"
     let trusted: Bool
+    let screenTrusted: Bool
     let macos: String
     let fm: String
 }
@@ -34,6 +35,14 @@ struct ReadyMessage: Encodable {
 struct PermMessage: Encodable {
     let t = "perm"
     let trusted: Bool
+    let screenTrusted: Bool
+}
+
+struct ScreenContextMessage: Encodable {
+    let t = "screen"
+    let bundleId: String
+    let windowTitle: String
+    let text: String
 }
 
 struct AppMessage: Encodable {
@@ -129,6 +138,7 @@ struct IncomingCommand: Decodable {
     let words: [String]?
     // config
     let spell: Bool?
+    let screen: Bool?
     // fm.generate / fm.cancel
     let id: String?
     let instructions: String?

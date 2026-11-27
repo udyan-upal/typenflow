@@ -23,6 +23,7 @@ export interface AppSettings {
   alternatives: boolean;
   emoji: boolean;
   learn: boolean;
+  screenContext: boolean;
   retentionDays: number;
   codeEditors: CodeEditorMode;
   terminalAgents: boolean;
@@ -45,6 +46,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   alternatives: false,
   emoji: false,
   learn: false,
+  screenContext: false,
   retentionDays: 90,
   codeEditors: 'off',
   terminalAgents: true,

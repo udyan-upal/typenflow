@@ -23,6 +23,7 @@ export interface CompletionRequest {
     samples: string[];
     aboutMe?: string;
   };
+  screenContext?: string;
 }
 
 export interface CompletionResult {
