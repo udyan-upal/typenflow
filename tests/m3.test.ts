@@ -24,7 +24,13 @@ function makeCtx(overrides: Partial<HelperContext> = {}): HelperContext {
 }
 
 function makeHarness(settingsOverride: Partial<AppSettings> = {}) {
-  const settings: AppSettings = { ...DEFAULT_SETTINGS, ...settingsOverride };
+  const settings: AppSettings = {
+    ...DEFAULT_SETTINGS,
+    typoFix: true,
+    alternatives: true,
+    emoji: true,
+    ...settingsOverride,
+  };
   const sent: unknown[] = [];
   const overlays: OverlayRenderPayload[] = [];
   const logged: unknown[] = [];
