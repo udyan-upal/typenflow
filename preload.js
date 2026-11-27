@@ -1,7 +1,7 @@
-const { contextBridge } = require('electron');
+const { contextBridge, ipcRenderer } = require('electron');
 
-contextBridge.exposeInMainWorld('versions', {
-  node: () => process.versions.node,
-  chrome: () => process.versions.chrome,
-  electron: () => process.versions.electron,
+contextBridge.exposeInMainWorld('overlayAPI', {
+  onRender: (callback) => {
+    ipcRenderer.on('overlay:render', (_event, payload) => callback(payload));
+  },
 });

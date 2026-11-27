@@ -1,7 +1,7 @@
 {
   "name": "typenflow",
   "version": "1.0.0",
-  "description": "Hello World Electron app",
+  "description": "System-wide local AI autocomplete for macOS",
   "author": {
     "name": "udyan-upal",
     "url": "https://github.com/udyan-upal"
@@ -9,6 +9,8 @@
   "main": "main.js",
   "packageManager": "pnpm@12.3.4",
   "scripts": {
+    "build:helper": "bash scripts/build-helper.sh",
+    "test:helper": "./build/typenflow-helper --selftest",
     "start": "electron ."
   },
   "devDependencies": {

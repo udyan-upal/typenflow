@@ -1,0 +1,60 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+
+.overlay-root {
+  display: inline-flex;
+  align-items: center;
+  white-space: pre;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  line-height: 1.2;
+}
+
+.overlay-root.hidden {
+  display: none;
+}
+
+.ghost-text {
+  color: rgba(120, 120, 128, 0.55);
+}
+
+@media (prefers-color-scheme: dark) {
+  .ghost-text {
+    color: rgba(200, 200, 210, 0.48);
+  }
+}
+
+.tab-hint {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  line-height: 1.4;
+  color: rgba(120, 120, 128, 0.85);
+  background: rgba(120, 120, 128, 0.14);
+  border: 1px solid rgba(120, 120, 128, 0.25);
+  vertical-align: middle;
+}
+
+.caret-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #ff3b30;
+  box-shadow: 0 0 0 2px rgba(255, 59, 48, 0.3);
+}
