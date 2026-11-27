@@ -54,3 +54,7 @@ pnpm run test:helper    # ./build/typenflow-helper --selftest
 ## Tests
 
 Vitest covers pure suggestion, typo, alternatives, and emoji logic. It does not launch Electron, SQLite, or the helper. New DB tests must not assume `node dist/...` or a packaged app. There is no lint, formatter, or CI.
+
+## Commits
+
+Sentence case, imperative, no conventional-commit prefix (`feat:`, `fix:`) — say what changed, not which files.
