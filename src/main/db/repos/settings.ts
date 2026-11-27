@@ -3,7 +3,7 @@ import { runInTransaction, type SqliteDb } from '../index';
 export type EngineId = 'apple' | 'gemma-mlx';
 export type SuggestionLength = 'short' | 'medium' | 'sentence';
 export type CodeEditorMode = 'off' | 'chat_only' | 'everywhere';
-export type GhostColorPreset = 'auto' | 'mist' | 'sky' | 'lavender';
+export type GhostColorPreset = 'auto' | 'mist' | 'sky' | 'lavender' | 'bronze';
 export type ThemeMode = 'system' | 'light' | 'dark';
 
 export interface BatterySettings {

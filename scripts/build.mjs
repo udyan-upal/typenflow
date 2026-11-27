@@ -30,6 +30,18 @@ function copyAssets() {
       fs.copyFileSync(path.join(migSrc, file), path.join(migDst, file));
     }
   }
+
+  // Tray icon assets
+  const assetsSrc = path.join(root, 'assets');
+  const assetsDst = path.join(dist, 'assets');
+  if (fs.existsSync(assetsSrc)) {
+    fs.mkdirSync(assetsDst, { recursive: true });
+    for (const file of fs.readdirSync(assetsSrc)) {
+      if (file.startsWith('trayTemplate') && file.endsWith('.png')) {
+        fs.copyFileSync(path.join(assetsSrc, file), path.join(assetsDst, file));
+      }
+    }
+  }
 }
 
 const commonOptions = {

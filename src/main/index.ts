@@ -1,4 +1,5 @@
 import { app, BrowserWindow, Menu, Tray, nativeImage, nativeTheme, screen } from 'electron';
+import fs from 'node:fs';
 import path from 'node:path';
 import { openDatabase } from './db';
 import { AppRulesRepo } from './db/repos/appRules';
@@ -21,6 +22,22 @@ function resolveHelperPath(): string {
     return path.join(process.resourcesPath, 'typenflow-helper');
   }
   return path.resolve(__dirname, '..', '..', 'build', 'typenflow-helper');
+}
+
+function resolveTrayIcon(): Electron.NativeImage {
+  const candidates = [
+    path.join(process.resourcesPath, 'assets', 'trayTemplate.png'),
+    path.resolve(__dirname, '..', 'assets', 'trayTemplate.png'),
+    path.resolve(__dirname, '..', '..', 'assets', 'trayTemplate.png'),
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) {
+      const img = nativeImage.createFromPath(p);
+      img.setTemplateImage(true);
+      return img;
+    }
+  }
+  return nativeImage.createEmpty();
 }
 
 function createOverlayWindow(): BrowserWindow {
@@ -133,7 +150,7 @@ function renderOverlay(payload: OverlayRenderPayload): void {
         winWidth = Math.min(560, Math.floor(availableRight));
         winHeight = Math.max(28, Math.round(caret.h) + 12) + (hasAlts ? 34 : 0);
         x = Math.round(caret.x);
-        y = Math.round(caret.y - 2);
+        y = Math.round(caret.y);
         y = Math.max(workArea.y, Math.min(y, workArea.y + workArea.height - winHeight));
       } else {
         placement = 'pill';
@@ -313,10 +330,10 @@ app.whenReady().then(() => {
     ]);
 
     tray.setContextMenu(menu);
-    tray.setTitle(settings.enabled ? 'tf' : 'tf ⏸');
+    tray.setTitle(settings.enabled ? '' : '⏸');
   };
 
-  tray = new Tray(nativeImage.createEmpty());
+  tray = new Tray(resolveTrayIcon());
   tray.setToolTip('typenflow');
   updateTray();
 

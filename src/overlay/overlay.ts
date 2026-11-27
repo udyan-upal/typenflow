@@ -1,4 +1,4 @@
-type GhostColorPreset = 'auto' | 'mist' | 'sky' | 'lavender';
+type GhostColorPreset = 'auto' | 'mist' | 'sky' | 'lavender' | 'bronze';
 
 interface TypoPayload {
   word: string;
@@ -33,6 +33,7 @@ const GHOST_PRESET_COLORS: Record<Exclude<GhostColorPreset, 'auto'>, string> = {
   mist: 'rgba(156, 163, 175, 0.72)',
   sky: 'rgba(125, 211, 252, 0.76)',
   lavender: 'rgba(196, 181, 253, 0.78)',
+  bronze: 'rgba(207, 160, 114, 0.78)',
 };
 
 declare global {
@@ -127,6 +128,11 @@ window.overlayAPI.onRender((payload) => {
     const isPill = payload.placement === 'pill';
     const line = document.createElement('div');
     line.className = isPill ? 'ghost-line pill' : 'ghost-line';
+
+    if (!isPill && payload.caret && payload.caret.h > 0) {
+      line.style.height = `${Math.round(payload.caret.h)}px`;
+      line.style.paddingTop = '1px';
+    }
 
     const span = document.createElement('span');
     span.className = 'ghost-text';

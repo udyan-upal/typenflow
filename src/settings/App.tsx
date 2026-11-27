@@ -22,6 +22,7 @@ const GHOST_COLORS: Array<{
   { id: 'mist', label: 'Soft Mist', swatch: '#9CA3AF', preview: 'rgba(156, 163, 175, 0.75)' },
   { id: 'sky', label: 'Sky Whisper', swatch: '#7DD3FC', preview: 'rgba(125, 211, 252, 0.80)' },
   { id: 'lavender', label: 'Lavender Haze', swatch: '#C4B5FD', preview: 'rgba(196, 181, 253, 0.82)' },
+  { id: 'bronze', label: 'Burnished Bronze', swatch: '#B8865B', preview: 'rgba(207, 160, 114, 0.80)' },
 ];
 
 const TABS: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
