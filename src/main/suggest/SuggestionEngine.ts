@@ -15,6 +15,7 @@ export interface OverlayRenderPayload {
   hidden: boolean;
   text?: string;
   caret?: HelperContext['caret'];
+  field?: HelperContext['field'];
   font?: HelperContext['font'];
   ghostColor?: GhostColorPreset;
 }
@@ -290,6 +291,7 @@ export class SuggestionEngine {
       hidden: false,
       text,
       caret: ctx.caret,
+      field: ctx.field,
       font: ctx.font,
       ghostColor,
     });

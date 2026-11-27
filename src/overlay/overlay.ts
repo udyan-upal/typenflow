@@ -6,6 +6,7 @@ interface RenderPayload {
   caret?: { x: number; y: number; w: number; h: number };
   font?: { size: number; family: string; color?: [number, number, number] } | null;
   ghostColor?: GhostColorPreset;
+  placement?: 'inline' | 'pill';
 }
 
 const GHOST_PRESET_COLORS: Record<Exclude<GhostColorPreset, 'auto'>, string> = {
@@ -33,12 +34,13 @@ window.overlayAPI.onRender((payload) => {
     return;
   }
 
-  root.className = 'overlay-root';
+  const isPill = payload.placement === 'pill';
+  root.className = isPill ? 'overlay-root pill' : 'overlay-root';
   root.textContent = '';
 
   const span = document.createElement('span');
   span.className = 'ghost-text';
-  span.textContent = payload.text;
+  span.textContent = isPill ? payload.text.trimStart() : payload.text;
 
   const fontSize =
     payload.font && payload.font.size > 0
@@ -58,7 +60,7 @@ window.overlayAPI.onRender((payload) => {
     span.style.color = GHOST_PRESET_COLORS[preset];
   } else if (payload.font && Array.isArray(payload.font.color) && payload.font.color.length >= 3) {
     const [r, g, b] = payload.font.color.map((c) => Math.round(Math.max(0, Math.min(1, c)) * 255));
-    span.style.color = `rgba(${r}, ${g}, ${b}, 0.42)`;
+    span.style.color = `rgba(${r}, ${g}, ${b}, ${isPill ? 0.72 : 0.42})`;
   }
 
   const hint = document.createElement('span');

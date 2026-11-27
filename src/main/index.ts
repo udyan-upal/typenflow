@@ -62,19 +62,58 @@ function renderOverlay(payload: OverlayRenderPayload): void {
   }
 
   const caret = payload.caret;
+  const field = payload.field;
   const display = screen.getDisplayNearestPoint({
     x: Math.round(caret.x),
     y: Math.round(caret.y),
   });
   const workArea = display.workArea;
 
-  const winWidth = 560;
-  const winHeight = Math.max(28, Math.round(caret.h) + 12);
-  let x = Math.round(caret.x);
-  let y = Math.round(caret.y - 2);
+  const screenSpaceRight = workArea.x + workArea.width - caret.x - 12;
+  let availableRight = screenSpaceRight;
 
-  x = Math.max(workArea.x, Math.min(x, workArea.x + workArea.width - winWidth));
-  y = Math.max(workArea.y, Math.min(y, workArea.y + workArea.height - winHeight));
+  if (
+    field &&
+    field.w > 40 &&
+    caret.x >= field.x - 4 &&
+    caret.x <= field.x + field.w + 4
+  ) {
+    const fieldSpaceRight = field.x + field.w - caret.x - 10;
+    availableRight = Math.min(screenSpaceRight, fieldSpaceRight);
+  }
+
+  const MIN_INLINE_WIDTH = 140;
+  let placement: 'inline' | 'pill' = 'inline';
+  let winWidth: number;
+  let winHeight: number;
+  let x: number;
+  let y: number;
+
+  if (availableRight >= MIN_INLINE_WIDTH) {
+    // Inline right at the caret — NEVER shift x left over the user's typed text
+    placement = 'inline';
+    winWidth = Math.min(560, Math.floor(availableRight));
+    winHeight = Math.max(28, Math.round(caret.h) + 12);
+    x = Math.round(caret.x);
+    y = Math.round(caret.y - 2);
+    y = Math.max(workArea.y, Math.min(y, workArea.y + workArea.height - winHeight));
+  } else {
+    // Caret is near the right edge of the text box or screen: show a clean pill below the caret
+    placement = 'pill';
+    winWidth = Math.min(420, workArea.width - 24);
+    winHeight = Math.max(34, Math.round(caret.h) + 18);
+    const rightAnchor =
+      field && field.w > 40
+        ? Math.min(workArea.x + workArea.width - 12, Math.round(field.x + field.w))
+        : Math.round(caret.x);
+    x = Math.max(workArea.x + 12, Math.min(rightAnchor - winWidth, workArea.x + workArea.width - winWidth - 12));
+    const belowY = Math.round(caret.y + caret.h + 4);
+    const aboveY = Math.round(caret.y - winHeight - 4);
+    y =
+      belowY + winHeight <= workArea.y + workArea.height
+        ? belowY
+        : Math.max(workArea.y, aboveY);
+  }
 
   overlayWin.setBounds({ x, y, width: winWidth, height: winHeight }, false);
   overlayWin.webContents.send('overlay:render', {
@@ -83,6 +122,7 @@ function renderOverlay(payload: OverlayRenderPayload): void {
     font: payload.font ?? null,
     caret,
     ghostColor: payload.ghostColor ?? 'auto',
+    placement,
   });
   overlayWin.showInactive();
 }
