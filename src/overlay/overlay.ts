@@ -1,9 +1,24 @@
+interface RenderPayload {
+  hidden?: boolean;
+  text?: string;
+  caret?: { x: number; y: number; w: number; h: number };
+  font?: { size: number; family: string; color?: [number, number, number] } | null;
+}
+
+declare global {
+  interface Window {
+    overlayAPI: {
+      onRender: (cb: (payload: RenderPayload) => void) => void;
+    };
+  }
+}
+
 const root = document.getElementById('root');
 
 window.overlayAPI.onRender((payload) => {
   if (!root) return;
 
-  if (!payload || payload.hidden) {
+  if (!payload || payload.hidden || !payload.text) {
     root.className = 'overlay-root hidden';
     root.textContent = '';
     return;
@@ -12,22 +27,9 @@ window.overlayAPI.onRender((payload) => {
   root.className = 'overlay-root';
   root.textContent = '';
 
-  if (payload.mode === 'dot') {
-    const dot = document.createElement('span');
-    dot.className = 'caret-dot';
-    root.appendChild(dot);
-    return;
-  }
-
-  const text = payload.text || '';
-  if (!text) {
-    root.className = 'overlay-root hidden';
-    return;
-  }
-
   const span = document.createElement('span');
   span.className = 'ghost-text';
-  span.textContent = text;
+  span.textContent = payload.text;
 
   const fontSize =
     payload.font && payload.font.size > 0
@@ -54,3 +56,5 @@ window.overlayAPI.onRender((payload) => {
   root.appendChild(span);
   root.appendChild(hint);
 });
+
+export {};

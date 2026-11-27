@@ -28,12 +28,12 @@ body {
 }
 
 .ghost-text {
-  color: rgba(120, 120, 128, 0.55);
+  color: rgba(120, 120, 128, 0.52);
 }
 
 @media (prefers-color-scheme: dark) {
   .ghost-text {
-    color: rgba(200, 200, 210, 0.48);
+    color: rgba(200, 200, 210, 0.46);
   }
 }
 
@@ -49,12 +49,4 @@ body {
   background: rgba(120, 120, 128, 0.14);
   border: 1px solid rgba(120, 120, 128, 0.25);
   vertical-align: middle;
-}
-
-.caret-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: #ff3b30;
-  box-shadow: 0 0 0 2px rgba(255, 59, 48, 0.3);
 }

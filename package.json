@@ -6,14 +6,31 @@
     "name": "udyan-upal",
     "url": "https://github.com/udyan-upal"
   },
-  "main": "main.js",
+  "main": "dist/main/index.js",
   "packageManager": "pnpm@12.3.4",
   "scripts": {
     "build:helper": "bash scripts/build-helper.sh",
-    "test:helper": "./build/typenflow-helper --selftest",
-    "start": "electron ."
+    "build:electron": "node scripts/build.mjs",
+    "build:settings": "vite build",
+    "build": "pnpm run build:helper && pnpm run build:electron && pnpm run build:settings",
+    "dev": "node scripts/dev.mjs",
+    "start": "electron .",
+    "test": "vitest run",
+    "test:helper": "./build/typenflow-helper --selftest"
   },
   "devDependencies": {
-    "electron": "^45.5.0"
+    "@tailwindcss/vite": "^4.1.18",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.4.1",
+    "electron": "^45.5.0",
+    "esbuild": "^0.25.5",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "tailwindcss": "^4.1.18",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.1.4"
   }
 }
