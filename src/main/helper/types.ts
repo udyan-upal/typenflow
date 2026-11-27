@@ -41,6 +41,7 @@ export interface HelperContext {
   after: string;
   selLen: number;
   caret: RectPayload;
+  caretExact?: boolean;
   field?: RectPayload;
   font?: FontPayload;
   wordCompletions: string[];

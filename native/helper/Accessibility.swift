@@ -243,7 +243,14 @@ final class AccessibilityMonitor {
         }
 
         let fieldRect = copyElementFrame(element)
-        guard let caretRect = resolveCaretRect(element: element, caretLoc: caretLoc, totalChars: totalChars, fieldRect: fieldRect) else {
+        let linePrefixLen = cleanBefore.split(separator: "\n", omittingEmptySubsequences: false).last?.count ?? 0
+        guard let (caretRect, caretExact) = resolveCaretRect(
+            element: element,
+            caretLoc: caretLoc,
+            totalChars: totalChars,
+            linePrefixLen: linePrefixLen,
+            fieldRect: fieldRect
+        ) else {
             JSONLEmitter.shared.send(NoContextMessage(reason: "nocaret"))
             return
         }
@@ -272,6 +279,7 @@ final class AccessibilityMonitor {
             after: cleanAfter,
             selLen: selLen,
             caret: caretRect,
+            caretExact: caretExact,
             field: fieldRect,
             font: fontInfo,
             wordCompletions: spellResult.completions,
@@ -393,38 +401,66 @@ final class AccessibilityMonitor {
         return RectPayload(x: Double(point.x), y: Double(point.y), w: Double(size.width), h: Double(size.height))
     }
 
-    private func resolveCaretRect(element: AXUIElement, caretLoc: Int, totalChars: Int?, fieldRect: RectPayload?) -> RectPayload? {
+    private func isPlausibleCaretX(_ x: Double, linePrefixLen: Int, fieldRect: RectPayload?) -> Bool {
+        guard let field = fieldRect, field.w > 20 else { return true }
+        // If the user has typed >= 2 chars on the current line, a caret stuck at the far-left edge
+        // of the field indicates broken/unimplemented AXBoundsForRange (e.g. Chrome Omnibox).
+        if linePrefixLen >= 2 && x < field.x + 12.0 {
+            return false
+        }
+        return true
+    }
+
+    private func resolveCaretRect(
+        element: AXUIElement,
+        caretLoc: Int,
+        totalChars: Int?,
+        linePrefixLen: Int,
+        fieldRect: RectPayload?
+    ) -> (RectPayload, Bool)? {
         // 1. Char before caret -> right edge
         if caretLoc > 0, let prevRect = copyBoundsForRange(element, CFRange(location: caretLoc - 1, length: 1)) {
-            return RectPayload(
-                x: Double(prevRect.origin.x + prevRect.size.width),
+            let x = Double(prevRect.origin.x + prevRect.size.width)
+            let rect = RectPayload(
+                x: x,
                 y: Double(prevRect.origin.y),
                 w: 1.0,
                 h: Double(prevRect.size.height)
             )
+            let validWidth = prevRect.size.width > 0.5 && prevRect.size.width < 120.0
+            let exact = validWidth && isPlausibleCaretX(x, linePrefixLen: linePrefixLen, fieldRect: fieldRect)
+            return (rect, exact)
         }
         // 2. Zero-length range at caret
         if let zeroRect = copyBoundsForRange(element, CFRange(location: caretLoc, length: 0)) {
-            return RectPayload(
-                x: Double(zeroRect.origin.x),
+            let x = Double(zeroRect.origin.x)
+            let rect = RectPayload(
+                x: x,
                 y: Double(zeroRect.origin.y),
                 w: max(1.0, Double(zeroRect.size.width)),
                 h: Double(zeroRect.size.height)
             )
+            let exact = isPlausibleCaretX(x, linePrefixLen: linePrefixLen, fieldRect: fieldRect)
+            return (rect, exact)
         }
         // 3. Char at caret -> left edge
         if let total = totalChars, caretLoc < total,
            let nextRect = copyBoundsForRange(element, CFRange(location: caretLoc, length: 1)) {
-            return RectPayload(
-                x: Double(nextRect.origin.x),
+            let x = Double(nextRect.origin.x)
+            let rect = RectPayload(
+                x: x,
                 y: Double(nextRect.origin.y),
                 w: 1.0,
                 h: Double(nextRect.size.height)
             )
+            let validWidth = nextRect.size.width > 0.5 && nextRect.size.width < 120.0
+            let exact = validWidth && isPlausibleCaretX(x, linePrefixLen: linePrefixLen, fieldRect: fieldRect)
+            return (rect, exact)
         }
-        // 4. Fallback to field frame (empty field)
+        // 4. Fallback to field frame (only exact when the line is actually empty)
         if let field = fieldRect {
-            return RectPayload(x: field.x + 6.0, y: field.y + 4.0, w: 1.0, h: min(22.0, max(14.0, field.h - 8.0)))
+            let rect = RectPayload(x: field.x + 6.0, y: field.y + 4.0, w: 1.0, h: min(22.0, max(14.0, field.h - 8.0)))
+            return (rect, linePrefixLen == 0)
         }
         return nil
     }

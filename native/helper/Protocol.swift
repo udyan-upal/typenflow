@@ -65,6 +65,7 @@ struct ContextMessage: Encodable {
     let after: String
     let selLen: Int
     let caret: RectPayload
+    let caretExact: Bool
     let field: RectPayload?
     let font: FontPayload?
     let wordCompletions: [String]

@@ -1,5 +1,69 @@
 import type { SuggestionLength } from '../db/repos/settings';
 
+// Common standalone function words that are rarely mid-word suffixes when followed by a space.
+// Used when the model omits a leading space after a completed word (e.g. "screen" + "of the display").
+const STANDALONE_WORD_STARTERS = new Set([
+  'of',
+  'the',
+  'and',
+  'for',
+  'with',
+  'that',
+  'this',
+  'from',
+  'are',
+  'was',
+  'were',
+  'will',
+  'would',
+  'could',
+  'should',
+  'have',
+  'has',
+  'had',
+  'does',
+  'did',
+  'not',
+  'but',
+  'your',
+  'our',
+  'their',
+  'they',
+  'you',
+  'when',
+  'what',
+  'where',
+  'which',
+  'who',
+  'why',
+  'how',
+  'about',
+  'into',
+  'over',
+  'after',
+  'before',
+  'between',
+  'under',
+  'there',
+  'here',
+  'just',
+  'also',
+  'only',
+  'very',
+  'more',
+  'most',
+  'some',
+  'than',
+  'then',
+  'because',
+  'while',
+  'until',
+  'since',
+  'through',
+]);
+
+const BLOCK_CURSOR_RE = /[▌▍▎▏█▉▊▋▐▕]+/g;
+
 export function extractPartialWord(before: string): string {
   const match = before.match(/([A-Za-z0-9'_'-]+)$/);
   return match ? match[1] : '';
@@ -11,30 +75,31 @@ function extractLastWord(before: string): string {
 }
 
 function stripQuotes(text: string): string {
-  let out = text.trimStart();
+  const leading = text.match(/^[ \t]*/)?.[0] ?? '';
+  let body = text.slice(leading.length);
   if (
-    (out.startsWith('"') && out.endsWith('"')) ||
-    (out.startsWith('“') && out.endsWith('”')) ||
-    (out.startsWith("'") && out.endsWith("'"))
+    (body.startsWith('"') && body.endsWith('"')) ||
+    (body.startsWith('“') && body.endsWith('”')) ||
+    (body.startsWith("'") && body.endsWith("'"))
   ) {
-    out = out.slice(1, -1);
+    body = body.slice(1, -1);
   }
-  return out;
+  return leading + body;
 }
 
-function stripPrefixEcho(raw: string, before: string): string {
-  if (!before || !raw) return raw;
-  let out = raw.replace(/^▌+/, '');
+function stripPrefixEcho(raw: string, before: string): { text: string; strippedPartialWord: boolean } {
+  if (!before || !raw) return { text: raw, strippedPartialWord: false };
+  let out = raw.replace(BLOCK_CURSOR_RE, '');
 
   // Strip common chat-model prefixes like "-> " or "Continuation: "
-  out = out.replace(/^(?:->|→|Continuation:)\s*/i, '');
+  out = out.replace(/^\s*(?:->|→|Continuation:)\s*/i, (m) => (/^\s/.test(m) ? ' ' : ''));
 
   // 1. Exact tail overlap (4..60 chars)
   const maxCheck = Math.min(60, before.length, out.length);
   for (let len = maxCheck; len >= 4; len--) {
     const tail = before.slice(-len);
     if (out.startsWith(tail)) {
-      return out.slice(len);
+      return { text: out.slice(len), strippedPartialWord: false };
     }
   }
 
@@ -47,7 +112,7 @@ function stripPrefixEcho(raw: string, before: string): string {
 
     if (lowerTrimmed === lowerLast) {
       // Pure duplicate of the last word (e.g. "commit" -> "commit" or " commit")
-      return '';
+      return { text: '', strippedPartialWord: false };
     }
 
     if (
@@ -56,17 +121,17 @@ function stripPrefixEcho(raw: string, before: string): string {
       /[\s,.;:!?)]/.test(trimmedLeading[lastWord.length])
     ) {
       // Model echoed the last word followed by a separator + continuation (e.g. "commit" -> " commit now")
-      return trimmedLeading.slice(lastWord.length);
+      return { text: trimmedLeading.slice(lastWord.length), strippedPartialWord: false };
     }
   }
 
   // 3. Partial word echo right at caret (e.g. "comm" -> "commit now" => "it now")
   const partial = extractPartialWord(before);
   if (partial.length >= 2 && out.toLowerCase().startsWith(partial.toLowerCase())) {
-    return out.slice(partial.length);
+    return { text: out.slice(partial.length), strippedPartialWord: true };
   }
 
-  return out;
+  return { text: out, strippedPartialWord: false };
 }
 
 function repeatsLastWords(before: string, suggestion: string): boolean {
@@ -135,6 +200,13 @@ function takeWords(text: string, maxWords: number): string {
   return out.trimEnd();
 }
 
+function looksLikeStandaloneWordStart(text: string): boolean {
+  if (/^I(?:\s|'[a-z])/.test(text)) return true;
+  const match = text.match(/^([A-Za-z]+)\s+/);
+  if (!match) return false;
+  return STANDALONE_WORD_STARTERS.has(match[1].toLowerCase());
+}
+
 export function postProcessSuggestion(
   raw: string,
   before: string,
@@ -142,29 +214,45 @@ export function postProcessSuggestion(
 ): string {
   if (!raw) return '';
 
-  // 1. Strip surrounding quotes first, then cut at first newline (v1 single-line)
-  let text = stripQuotes(raw.trim());
-  text = (text.split(/\r?\n/)[0] ?? '').replace(/^["“']+|["”']+$/g, '');
+  // 0. Remove any block-cursor Unicode glyphs (e.g. ▌) anywhere in output and keep first line
+  const firstLine = (raw.replace(BLOCK_CURSOR_RE, '').split(/\r?\n/)[0] ?? '').trimEnd();
+  if (!firstLine.trim()) return '';
+
+  // Remember whether the model explicitly started with a leading space before quote stripping
+  const rawHadLeadingSpace = /^[ \t]/.test(firstLine);
+
+  // 1. Strip surrounding quotes while preserving leading space
+  let text = stripQuotes(firstLine).replace(/^([ \t]*)["“']+|["”']+$/g, '$1');
 
   // 2. Drop if model repeats the last 2-3+ words verbatim
   if (repeatsLastWords(before, text)) return '';
 
   // 3. Strip echoed prefix / repeated last word / partial word
-  text = stripPrefixEcho(text, before);
+  const echoResult = stripPrefixEcho(text, before);
+  text = echoResult.text;
 
-  // 4. Normalize leading space relative to `before`
+  // 4. Smart leading space relative to `before`
   const beforeEndsWithSpace = /\s$/.test(before);
   const beforeEndsWithWord = /[A-Za-z0-9,.;:!?)]$/.test(before);
   const partialWord = extractPartialWord(before);
+  const textHasLeadingSpace = /^[ \t]/.test(text);
+  const trimmedStart = text.trimStart();
 
   if (beforeEndsWithSpace) {
-    text = text.replace(/^\s+/, '');
-  } else if (
-    beforeEndsWithWord &&
-    !partialWord &&
-    /^[A-Za-z0-9]/.test(text)
-  ) {
-    text = ' ' + text;
+    text = trimmedStart;
+  } else if (beforeEndsWithWord && trimmedStart.length > 0) {
+    if (!partialWord && /^[A-Za-z0-9("“']/.test(trimmedStart)) {
+      text = ' ' + trimmedStart;
+    } else if (partialWord && !echoResult.strippedPartialWord) {
+      if (
+        (rawHadLeadingSpace || textHasLeadingSpace) &&
+        /^[A-Za-z0-9("“']/.test(trimmedStart)
+      ) {
+        text = ' ' + trimmedStart;
+      } else if (!textHasLeadingSpace && looksLikeStandaloneWordStart(trimmedStart)) {
+        text = ' ' + trimmedStart;
+      }
+    }
   }
 
   // 4b. Capitalize first letter when starting a new sentence after . ! ?

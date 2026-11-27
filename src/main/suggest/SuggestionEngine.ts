@@ -30,6 +30,7 @@ export interface OverlayRenderPayload {
   emojis?: EmojiCandidate[];
   selectedEmojiIndex?: number;
   caret?: HelperContext['caret'];
+  caretExact?: boolean;
   field?: HelperContext['field'];
   font?: HelperContext['font'];
   ghostColor?: GhostColorPreset;
@@ -653,6 +654,7 @@ export class SuggestionEngine {
       text,
       alternatives: this.activeAlternatives,
       caret: ctx.caret,
+      caretExact: ctx.caretExact,
       field: ctx.field,
       font: ctx.font,
       ghostColor: settings.ghostColor,

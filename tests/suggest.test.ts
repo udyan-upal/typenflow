@@ -102,6 +102,25 @@ describe('postProcessSuggestion', () => {
     expect(postProcessSuggestion(' commit now', 'commit', 'medium')).toBe(' now');
     expect(postProcessSuggestion('commit the changes', 'comm', 'medium')).toBe('it the changes');
   });
+
+  it('preserves smart leading space after a completed word without breaking mid-word suffixes', () => {
+    expect(
+      postProcessSuggestion(' of the entire display', 'reaches the top of the screen', 'medium')
+    ).toBe(' of the entire display');
+    expect(
+      postProcessSuggestion('of the entire display', 'reaches the top of the screen', 'medium')
+    ).toBe(' of the entire display');
+    expect(postProcessSuggestion('ing over the slides', 'Thanks for send', 'medium')).toBe(
+      'ing over the slides'
+    );
+  });
+
+  it('strips block-cursor artifacts like ▌ anywhere in model output', () => {
+    expect(postProcessSuggestion('▌ is what I need', 'So, here ', 'medium')).toBe('is what I need');
+    expect(postProcessSuggestion(' ▌is what I need', 'So, here', 'medium')).toBe(' is what I need');
+    expect(postProcessSuggestion('is what I need ▌', 'So, here ', 'medium')).toBe('is what I need');
+    expect(postProcessSuggestion('▌', 'So, here ', 'medium')).toBe('');
+  });
 });
 
 describe('accept & type-through', () => {

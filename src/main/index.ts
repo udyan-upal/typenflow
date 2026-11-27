@@ -159,7 +159,8 @@ function renderOverlay(payload: OverlayRenderPayload): void {
       }
 
       const MIN_INLINE_WIDTH = 140;
-      if (availableRight >= MIN_INLINE_WIDTH) {
+      const canInline = payload.caretExact !== false && availableRight >= MIN_INLINE_WIDTH;
+      if (canInline) {
         placement = 'inline';
         winWidth = Math.min(560, Math.floor(availableRight));
         winHeight = Math.max(28, Math.round(caret.h) + 12) + (hasAlts ? 34 : 0);
@@ -170,22 +171,37 @@ function renderOverlay(payload: OverlayRenderPayload): void {
         placement = 'pill';
         const pillW = Math.min(420, workArea.width - 24);
         const pillH = Math.max(34, Math.round(caret.h) + 18) + (hasAlts ? 34 : 0);
-        const rightAnchor =
-          field && field.w > 40
-            ? Math.min(workArea.x + workArea.width - 12, Math.round(field.x + field.w))
-            : Math.round(caret.x);
+        const anchorY =
+          payload.caretExact === false && field && field.h > 0
+            ? Math.round(field.y + field.h + 4)
+            : Math.round(caret.y + caret.h + 4);
+        const anchorAboveY =
+          payload.caretExact === false && field && field.h > 0
+            ? Math.round(field.y - pillH - 4)
+            : Math.round(caret.y - pillH - 4);
+
         winWidth = pillW;
         winHeight = pillH;
-        x = Math.max(
-          workArea.x + 12,
-          Math.min(rightAnchor - winWidth, workArea.x + workArea.width - winWidth - 12)
-        );
-        const belowY = Math.round(caret.y + caret.h + 4);
-        const aboveY = Math.round(caret.y - winHeight - 4);
+        if (payload.caretExact === false) {
+          const leftAnchor = field && field.w > 20 ? Math.round(field.x) : Math.round(caret.x);
+          x = Math.max(
+            workArea.x + 12,
+            Math.min(leftAnchor, workArea.x + workArea.width - winWidth - 12)
+          );
+        } else {
+          const rightAnchor =
+            field && field.w > 40
+              ? Math.min(workArea.x + workArea.width - 12, Math.round(field.x + field.w))
+              : Math.round(caret.x);
+          x = Math.max(
+            workArea.x + 12,
+            Math.min(rightAnchor - winWidth, workArea.x + workArea.width - winWidth - 12)
+          );
+        }
         y =
-          belowY + winHeight <= workArea.y + workArea.height
-            ? belowY
-            : Math.max(workArea.y, aboveY);
+          anchorY + winHeight <= workArea.y + workArea.height
+            ? anchorY
+            : Math.max(workArea.y, anchorAboveY);
       }
     }
   }

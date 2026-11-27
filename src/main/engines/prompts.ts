@@ -27,17 +27,18 @@ export function buildAppleInstructions(length: SuggestionLength): string {
   const maxWords = maxWordsForLength(length);
   return [
     'You are an inline autocomplete engine for macOS.',
-    'Predict ONLY the next words that naturally continue what the user has already typed, starting immediately after the cursor ▌.',
+    'Predict ONLY the next words that naturally continue what the user has already typed, starting immediately at the end of the text before the cursor.',
     'Strict rules:',
-    '1. NEVER repeat the last word or phrase before ▌.',
-    '2. Output ONLY the raw continuation — no quotes, no commentary, no labels, no markdown.',
-    '3. Match the exact context, topic, language, tone, and casing of the existing text and window title.',
-    '4. If the text before ▌ ends a sentence (. ! ?), begin a new sentence with a capital letter.',
-    `5. Stay on a single line and keep it concise (max ${maxWords} words).`,
+    '1. NEVER repeat the last word or phrase before the cursor.',
+    '2. Output ONLY the raw continuation — no quotes, no cursor symbols, no commentary, no labels, no markdown.',
+    '3. Include a leading space when starting a new word after a completed word; omit the leading space only when finishing a partial word or adding punctuation.',
+    '4. Match the exact context, topic, language, tone, and casing of the existing text and window title.',
+    '5. If the text before the cursor ends a sentence (. ! ?), begin a new sentence with a capital letter.',
+    `6. Stay on a single line and keep it concise (max ${maxWords} words).`,
     'Examples:',
-    'Before ▌: "Thanks for send" -> ing over the updated slides',
-    'Before ▌: "commit" ->  the latest changes and push',
-    'Before ▌: "Used with purpose. " -> It helps you stay focused.',
+    'Text before cursor: "Thanks for send" -> ing over the updated slides',
+    'Text before cursor: "commit" ->  the latest changes and push',
+    'Text before cursor: "Used with purpose. " -> It helps you stay focused.',
   ].join('\n');
 }
 
@@ -65,10 +66,10 @@ export function buildAppleUserPrompt(req: CompletionRequest): string {
   const beforeTail = req.before.slice(-1500);
   const afterHead = req.after.slice(0, 300);
 
-  lines.push(`Before ▌: ${beforeTail}▌`);
+  lines.push(`Text before cursor: ${beforeTail}`);
   if (afterHead.trim().length > 0) {
-    lines.push(`After ▌: ${afterHead}`);
+    lines.push(`Text after cursor: ${afterHead}`);
   }
-  lines.push('Continue directly after ▌ without repeating any word before ▌:');
+  lines.push('Continue directly from the end of "Text before cursor" without repeating the last word:');
   return lines.join('\n');
 }
