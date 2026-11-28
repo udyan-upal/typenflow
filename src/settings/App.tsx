@@ -75,7 +75,8 @@ const TABS: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
     label: 'Setup',
     icon: (
       <svg className="h-[15px] w-[15px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z" />
+        <path d="M20.5 9.2A9 9 0 1 1 15.4 3.7" />
+        <path d="M8.5 12.2l2.4 2.4L20 5.5" />
       </svg>
     ),
   },
@@ -178,6 +179,15 @@ function BrandLogo({ size = 22 }: { size?: number }) {
     </svg>
   );
 }
+
+const FM_LABEL: Record<HelperStatus['fm'], string> = {
+  available: 'Ready',
+  notEnabled: 'Turned off',
+  notEligible: 'Not supported on this Mac',
+  notReady: 'Downloading',
+  unsupportedOS: 'Needs macOS 26',
+  unknown: 'Checking…',
+};
 
 function resolveEffectiveTheme(mode: ThemeMode): 'light' | 'dark' {
   if (mode === 'light' || mode === 'dark') return mode;
@@ -308,11 +318,6 @@ export default function App() {
   const activeGhostPreview =
     effectiveTheme === 'dark' ? activeColorObj.previewDark : activeColorObj.previewLight;
 
-  const maxDailyWords = Math.max(
-    1,
-    ...(stats?.last7Days.daily.map((d) => d.wordsSaved) ?? [1])
-  );
-
   if (!settings.onboardingDone && tab === 'onboarding') {
     return (
       <div className="flex h-screen flex-col select-none" style={{ background: 'var(--window-bg)' }}>
@@ -334,41 +339,14 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-screen flex-col select-none">
-      {/* Unified macOS Titlebar */}
-      <header
-        className="titlebar-drag flex h-12 shrink-0 items-center justify-between pl-20 pr-5"
-        style={{
-          background: 'var(--sidebar-bg)',
-          borderBottom: '1px solid var(--border)',
-        }}
-      >
-        <div className="flex items-center gap-2.5">
-          <BrandLogo size={22} />
-          <span className="text-[13.5px] font-semibold tracking-tight">Typenflow</span>
-        </div>
+    <div className="relative flex h-screen select-none">
+      {/* No title band: this strip only makes the top edge draggable (traffic lights sit in the sidebar). */}
+      <div className="titlebar-drag absolute inset-x-0 top-0 z-10 h-7" />
 
-        <div
-          className="titlebar-no-drag inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium"
-          style={{
-            background: status.fm === 'available' ? 'var(--success-soft)' : 'var(--accent-soft)',
-            color: status.fm === 'available' ? 'var(--success)' : 'var(--accent-text)',
-          }}
-        >
-          <span
-            className="h-1.5 w-1.5 rounded-full"
-            style={{
-              background: status.fm === 'available' ? 'var(--success)' : 'var(--accent)',
-            }}
-          />
-          {status.fm === 'available' ? 'Apple Intelligence · Ready' : `Apple Model · ${status.fm}`}
-        </div>
-      </header>
-
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 min-w-0 flex-1">
         {/* Sidebar */}
         <aside
-          className="flex w-52 shrink-0 flex-col justify-between px-3 py-3.5"
+          className="flex w-52 shrink-0 flex-col justify-between px-3 pb-3.5 pt-[52px]"
           style={{
             background: 'var(--sidebar-bg)',
             borderRight: '1px solid var(--border)',
@@ -401,8 +379,9 @@ export default function App() {
             </ul>
           </nav>
 
+          <div className="flex flex-col gap-3.5">
           {/* Compact Icon Theme Switcher */}
-          <div className="pt-3" style={{ borderTop: '1px solid var(--border)' }}>
+          <div>
             <div
               className="mb-2 px-1 text-[10.5px] font-semibold uppercase tracking-wider"
               style={{ color: 'var(--text-tertiary)' }}
@@ -469,11 +448,40 @@ export default function App() {
               })}
             </div>
           </div>
+
+          {/* Identity: app mark, name, and on-device model status */}
+          <div
+            className="flex items-center gap-2.5 px-1 pt-3"
+            style={{ borderTop: '1px solid var(--border)' }}
+            title={`Apple Intelligence · ${FM_LABEL[status.fm] ?? status.fm}`}
+          >
+            <span style={{ filter: 'drop-shadow(0 1px 1.5px rgba(24,22,19,0.12))' }}>
+              <BrandLogo size={26} />
+            </span>
+            <div className="min-w-0">
+              <div className="text-[12.5px] font-semibold leading-tight tracking-tight">Typenflow</div>
+              <div
+                className="mt-[3px] flex items-center gap-1.5 whitespace-nowrap text-[11px] leading-tight"
+                style={{ color: 'var(--text-tertiary)' }}
+              >
+                <span
+                  className="h-1.5 w-1.5 shrink-0 rounded-full"
+                  style={
+                    status.fm === 'available'
+                      ? { background: 'var(--success)', boxShadow: '0 0 0 2.5px var(--success-soft)' }
+                      : { background: 'var(--accent)', boxShadow: '0 0 0 2.5px var(--accent-soft)' }
+                  }
+                />
+                {status.fm === 'available' ? 'Apple Intelligence' : FM_LABEL[status.fm] ?? status.fm}
+              </div>
+            </div>
+          </div>
+          </div>
         </aside>
 
         {/* Main Content Pane */}
-        <main className="flex-1 overflow-y-auto px-8 py-7">
-          {tab !== 'onboarding' && !status.trusted && (
+        <main className="min-w-0 flex-1 overflow-y-auto px-8 py-7">
+          {tab !== 'onboarding' && tab !== 'diagnostics' && !status.trusted && (
             <div
               className="tf-animate-in mx-auto mb-5 flex max-w-xl items-center justify-between gap-4 rounded-xl px-4 py-3"
               style={{ background: 'var(--accent-soft)' }}
@@ -812,23 +820,38 @@ export default function App() {
                 />
 
                 {settings.screenContext && !status.screenTrusted && (
-                  <Row
-                    title="Screen Recording permission needed"
-                    description="Grant Screen Recording access in System Settings so typenflow can read on-screen context."
+                  <div
+                    className="tf-row flex items-center gap-3.5 px-5 py-3.5"
+                    style={{ borderBottom: '1px solid var(--border)' }}
                   >
-                    <div className="flex items-center gap-2">
-                      <SecondaryButton
+                    <div
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px]"
+                      style={{ background: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                    >
+                      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="3" y="4.5" width="18" height="12.5" rx="2.5" />
+                        <path d="M9 20.5h6M12 17v3.5" />
+                      </svg>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[13.5px] font-medium">Allow Screen Recording</div>
+                      <div className="mt-0.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
+                        Lets Typenflow read what’s on screen for better context. Stays on this Mac.
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2.5">
+                      <QuietButton
+                        title="Open System Settings › Privacy & Security"
                         onClick={() => void window.typenflow.openScreenRecording()}
                       >
-                        Open Settings
-                      </SecondaryButton>
-                      <PrimaryButton
-                        onClick={() => void window.typenflow.promptScreenRecording()}
-                      >
-                        Grant
+                        Settings
+                        <ExternalIcon />
+                      </QuietButton>
+                      <PrimaryButton onClick={() => void window.typenflow.promptScreenRecording()}>
+                        Allow…
                       </PrimaryButton>
                     </div>
-                  </Row>
+                  </div>
                 )}
 
                 <Row
@@ -1009,7 +1032,7 @@ export default function App() {
                           setPersonal(cleared);
                           setConfirmWipe(false);
                         }}
-                        className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-red-700"
+                        className="tf-btn-danger"
                       >
                         Confirm Wipe
                       </button>
@@ -1030,14 +1053,8 @@ export default function App() {
                   subtitle="Reduce background on-device inference when your MacBook is unplugged."
                   noMargin
                 />
-                <span
-                  className="rounded-full px-3 py-1 text-[11px] font-semibold"
-                  style={{
-                    background: onBattery ? 'var(--accent-soft)' : 'var(--success-soft)',
-                    color: onBattery ? 'var(--accent-text)' : 'var(--success)',
-                  }}
-                >
-                  {onBattery ? 'On Battery' : 'Plugged In'}
+                <span className={`tf-status mt-1 ${onBattery ? 'off' : 'ok'}`}>
+                  {onBattery ? 'On battery' : 'Plugged in'}
                 </span>
               </div>
 
@@ -1196,74 +1213,21 @@ export default function App() {
           )}
 
           {tab === 'stats' && stats && (
-            <div key="stats" className="tf-animate-in mx-auto max-w-xl space-y-5 pb-6">
+            <div key="stats" className="tf-animate-in mx-auto max-w-xl pb-6">
               <PageHeader
                 title="Stats"
-                subtitle="Stored locally in SQLite. Only counts and latency—never your typed text."
+                subtitle="What Typenflow wrote for you. Counted on this Mac — numbers only, never your words."
               />
-
-              <div className="grid grid-cols-2 gap-3.5">
-                <StatCard label="Words saved today" value={String(stats.today.wordsSaved)} accent />
-                <StatCard
-                  label="Last 7 days"
-                  value={String(stats.last7Days.wordsSaved)}
-                  hint={`${stats.last7Days.acceptanceRate}% accept`}
-                />
-                <StatCard
-                  label="All-time words saved"
-                  value={String(stats.allTime.wordsSaved)}
-                  hint={`${stats.allTime.acceptanceRate}% accept`}
-                />
-                <StatCard
-                  label="Latency (p50 / p95)"
-                  value={`${stats.latency.p50Ms} / ${stats.latency.p95Ms} ms`}
-                  hint={`${stats.latency.sampleCount} samples`}
-                />
-              </div>
-
-              {stats.last7Days.daily.length > 0 && (
-                <>
-                  <SectionLabel>7-Day Activity</SectionLabel>
-                  <Card>
-                    <div className="space-y-2.5 p-5">
-                      {stats.last7Days.daily.map((d) => {
-                        const pct = Math.max(4, Math.round((d.wordsSaved / maxDailyWords) * 100));
-                        return (
-                          <div key={d.day} className="flex items-center gap-3 text-xs">
-                            <span
-                              className="w-20 shrink-0 tabular-nums"
-                              style={{ color: 'var(--text-secondary)' }}
-                            >
-                              {d.day.slice(5)}
-                            </span>
-                            <div
-                              className="h-2 flex-1 overflow-hidden rounded-full"
-                              style={{ background: 'var(--surface-subtle)' }}
-                            >
-                              <div
-                                className="h-full rounded-full"
-                                style={{ width: `${pct}%`, background: 'var(--accent)' }}
-                              />
-                            </div>
-                            <span className="w-16 shrink-0 text-right font-medium tabular-nums">
-                              {d.wordsSaved} w
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </Card>
-                </>
-              )}
+              <StatsView stats={stats} />
             </div>
           )}
 
           {tab === 'diagnostics' && (
-            <div key="diagnostics" className="tf-animate-in mx-auto max-w-xl space-y-4">
-              <div className="flex items-end justify-between">
+            <div key="diagnostics" className="tf-animate-in mx-auto max-w-xl pb-6">
+              <div className="mb-5 flex items-end justify-between gap-4">
                 <PageHeader
                   title="Diagnostics"
-                  subtitle="Runtime health and environment snapshot."
+                  subtitle="How Typenflow is running on this Mac. Nothing you type is included."
                   noMargin
                 />
                 <SecondaryButton
@@ -1273,17 +1237,17 @@ export default function App() {
                     setTimeout(() => setCopied(false), 1500);
                   }}
                 >
-                  {copied ? 'Copied ✓' : 'Copy JSON'}
+                  {copied ? 'Copied ✓' : 'Copy report'}
                 </SecondaryButton>
               </div>
-              <Card>
-                <pre
-                  className="select-text overflow-x-auto p-5 text-xs leading-relaxed"
-                  style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)' }}
-                >
-                  {JSON.stringify(diagnostics ?? status, null, 2)}
-                </pre>
-              </Card>
+              <DiagnosticsView
+                status={status}
+                stats={stats}
+                diagnostics={diagnostics}
+                onBattery={onBattery}
+                screenContext={settings.screenContext}
+                onFixAccessibility={() => setTab('onboarding')}
+              />
             </div>
           )}
         </main>
@@ -1404,17 +1368,6 @@ function ToggleRow({
   );
 }
 
-function StatusPill({ children }: { children: React.ReactNode }) {
-  return (
-    <span
-      className="rounded-full px-2.5 py-1 text-[11px] font-semibold"
-      style={{ background: 'var(--success-soft)', color: 'var(--success)' }}
-    >
-      {children}
-    </span>
-  );
-}
-
 function PrimaryButton({
   onClick,
   children,
@@ -1422,13 +1375,9 @@ function PrimaryButton({
   onClick: () => void;
   children: React.ReactNode;
 }) {
+  // type="submit" so it also submits the Add Term / Save Snippet forms it sits in.
   return (
-    <button
-      type="submit"
-      onClick={onClick}
-      className="rounded-lg px-3.5 py-1.5 text-xs font-medium text-white shadow-sm transition hover:opacity-90 active:scale-[0.98]"
-      style={{ background: 'var(--accent)' }}
-    >
+    <button type="submit" onClick={onClick} className="tf-btn-primary">
       {children}
     </button>
   );
@@ -1442,53 +1391,561 @@ function SecondaryButton({
   children: React.ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="rounded-lg px-3 py-1.5 text-xs font-medium transition active:scale-[0.98]"
-      style={{
-        background: 'var(--surface-subtle)',
-        border: '1px solid var(--border-strong)',
-        color: 'var(--text-primary)',
-      }}
-    >
+    <button type="button" onClick={onClick} className="tf-btn-secondary">
       {children}
     </button>
   );
 }
 
-function StatCard({
+function QuietButton({
+  onClick,
+  title,
+  children,
+}: {
+  onClick: () => void;
+  title?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <button type="button" onClick={onClick} title={title} className="tf-btn-quiet">
+      {children}
+    </button>
+  );
+}
+
+function ExternalIcon() {
+  return (
+    <svg className="h-[11px] w-[11px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M8 16L16 8M9.5 8H16v6.5" />
+    </svg>
+  );
+}
+
+/* ============================================================================
+   Stats
+   ============================================================================ */
+
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAY_NAMES_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+/** Average typing speed used to turn saved words into saved time. */
+const TYPING_WPM = 50;
+const WORDS_PER_PAGE = 250;
+
+/** Same local-date key the events repo writes (YYYY-MM-DD). */
+function localDayKey(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** Rounds up to a tidy axis maximum: 231 -> 250, 48 -> 50, 0 -> 10. */
+function niceMax(v: number): number {
+  if (v <= 0) return 10;
+  const pow = 10 ** Math.floor(Math.log10(v));
+  return (Math.ceil((v / pow) * 2) / 2) * pow;
+}
+
+function formatSavedTime(words: number): string {
+  const minutes = words / TYPING_WPM;
+  if (minutes < 1) return 'Under a minute';
+  if (minutes < 60) return `About ${Math.round(minutes)} min`;
+  const h = Math.floor(minutes / 60);
+  const m = Math.round(minutes % 60);
+  return m ? `About ${h} h ${m} min` : `About ${h} h`;
+}
+
+function acceptanceLabel(shown: number, accepted: number): { big: string; small: string } {
+  if (shown === 0) return { big: '—', small: 'no suggestions\nyet today' };
+  const rate = Math.round((accepted / shown) * 100);
+  if (rate > 0 && rate <= 50) return { big: `1 in ${Math.round(100 / rate)}`, small: 'suggestions\naccepted' };
+  return { big: `${rate}%`, small: 'suggestions\naccepted' };
+}
+
+function StatsView({ stats }: { stats: StatsSummary }) {
+  const now = new Date();
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (6 - i));
+    const row = stats.last7Days.daily.find((r) => r.day === localDayKey(d));
+    return { date: d, words: row?.wordsSaved ?? 0 };
+  });
+  const best = week.reduce((a, b) => (b.words > a.words ? b : a), week[0]);
+  const ring = acceptanceLabel(stats.today.shown, stats.today.accepted);
+  const ringPct = stats.today.shown ? (stats.today.accepted / stats.today.shown) * 100 : 0;
+  const pages = stats.allTime.wordsSaved / WORDS_PER_PAGE;
+
+  return (
+    <>
+      {/* Today */}
+      <div className="tf-hero flex items-center justify-between gap-6 px-7 py-[26px]">
+        <div className="min-w-0">
+          <div
+            className="text-[11px] font-semibold uppercase tracking-[0.08em]"
+            style={{ color: 'var(--accent-text)' }}
+          >
+            Today · {DAY_NAMES_LONG[now.getDay()]}
+          </div>
+          <div
+            className="mt-1.5 text-[64px] font-semibold leading-none tabular-nums"
+            style={{ fontFamily: 'var(--font-display)', letterSpacing: '-0.045em' }}
+          >
+            {stats.today.wordsSaved.toLocaleString()}
+          </div>
+          <div className="mt-1.5 text-[13.5px]" style={{ color: 'var(--text-secondary)' }}>
+            words written for you
+          </div>
+          <div
+            className="mt-4 inline-flex items-center gap-[7px] rounded-full px-[11px] py-1.5 text-xs"
+            style={{
+              color: 'var(--text-secondary)',
+              background: 'color-mix(in srgb, var(--surface) 70%, transparent)',
+              border: '1px solid var(--border)',
+            }}
+          >
+            <svg className="h-[13px] w-[13px]" style={{ color: 'var(--accent)' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" />
+            </svg>
+            <span>
+              <b className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+                {formatSavedTime(stats.today.wordsSaved)}
+              </b>{' '}
+              of typing you didn’t do
+            </span>
+          </div>
+        </div>
+
+        <div
+          className="relative h-[132px] w-[132px] shrink-0"
+          title={`Acceptance today: ${Math.round(ringPct)}%`}
+        >
+          <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden="true">
+            <circle cx="60" cy="60" r="50" fill="none" strokeWidth="9" style={{ stroke: 'var(--surface-subtle)' }} />
+            {ringPct > 0 && (
+              <circle
+                cx="60"
+                cy="60"
+                r="50"
+                fill="none"
+                strokeWidth="9"
+                strokeLinecap="round"
+                pathLength={100}
+                strokeDasharray={`${ringPct} 100`}
+                className="tf-ring-fill"
+                style={{ stroke: 'var(--accent)' }}
+              />
+            )}
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+            <b className="text-xl font-semibold tracking-tight">{ring.big}</b>
+            <span
+              className="mt-0.5 whitespace-pre-line text-[10.5px] leading-[1.3]"
+              style={{ color: 'var(--text-tertiary)' }}
+            >
+              {ring.small}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Week */}
+      <div className="tf-card mt-4 px-5 pb-3 pt-[18px]">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <div className="text-[13.5px] font-semibold">This week</div>
+            <div className="mt-[3px] text-xs" style={{ color: 'var(--text-secondary)' }}>
+              <b className="font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
+                {stats.last7Days.wordsSaved.toLocaleString()}
+              </b>{' '}
+              words <span className="mx-1" style={{ color: 'var(--text-tertiary)' }}>·</span>{' '}
+              {stats.last7Days.acceptanceRate}% accepted
+            </div>
+          </div>
+          {best.words > 0 && (
+            <div className="text-xs tabular-nums" style={{ color: 'var(--text-tertiary)' }}>
+              Best day{' '}
+              <b className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+                {DAY_NAMES[best.date.getDay()]} · {best.words.toLocaleString()}
+              </b>
+            </div>
+          )}
+        </div>
+        <WeekChart week={week} />
+      </div>
+
+      {/* Totals */}
+      <div className="mt-4 grid grid-cols-3 gap-3">
+        <StatTile
+          label="All time"
+          value={stats.allTime.wordsSaved.toLocaleString()}
+          unit="words"
+          note={pages >= 1 ? `≈ ${Math.round(pages).toLocaleString()} pages of text` : 'less than a page so far'}
+        />
+        <StatTile
+          label="Keystrokes skipped"
+          value={stats.allTime.charsSaved.toLocaleString()}
+          note="characters not typed"
+        />
+        <StatTile
+          label="Response"
+          value={stats.latency.sampleCount ? String(stats.latency.p50Ms) : '—'}
+          unit={stats.latency.sampleCount ? 'ms' : undefined}
+          note={stats.latency.sampleCount ? `typical · p95 ${stats.latency.p95Ms} ms` : 'no samples yet'}
+        />
+      </div>
+    </>
+  );
+}
+
+function WeekChart({ week }: { week: Array<{ date: Date; words: number }> }) {
+  const hostRef = React.useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  const [hover, setHover] = useState<number | null>(null);
+
+  useEffect(() => {
+    const el = hostRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
+    ro.observe(el);
+    setWidth(el.clientWidth);
+    return () => ro.disconnect();
+  }, []);
+
+  const H = 168;
+  const padL = 30;
+  const padR = 12;
+  const padT = 12;
+  const padB = 26;
+  const yMax = niceMax(Math.max(...week.map((d) => d.words)));
+  const last = week.length - 1;
+  const plotW = Math.max(1, width - padL - padR);
+  const x = (i: number) => padL + (i * plotW) / last;
+  const y = (v: number) => padT + (1 - v / yMax) * (H - padT - padB);
+  const pts = week.map((d, i) => [x(i), y(d.words)] as const);
+  const base = y(0);
+
+  // Catmull-Rom -> cubic Bézier for a soft curve; clamp so the curve never dips under the baseline.
+  let line = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < last; i++) {
+    const p0 = pts[i - 1] ?? pts[i];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[i + 2] ?? p2;
+    const c1y = Math.min(base, p1[1] + (p2[1] - p0[1]) / 6);
+    const c2y = Math.min(base, p2[1] - (p3[1] - p1[1]) / 6);
+    line += ` C${p1[0] + (p2[0] - p0[0]) / 6},${c1y} ${p2[0] - (p3[0] - p1[0]) / 6},${c2y} ${p2[0]},${p2[1]}`;
+  }
+  const area = `${line} L${pts[last][0]},${base} L${pts[0][0]},${base} Z`;
+  const slot = plotW / last;
+
+  return (
+    <div ref={hostRef} className="relative mt-2.5 h-[168px]" onMouseLeave={() => setHover(null)}>
+      {width > 0 && (
+        <svg
+          viewBox={`0 0 ${width} ${H}`}
+          className="block h-full w-full overflow-visible"
+          role="img"
+          aria-label={`Words written for you per day this week: ${week.map((d) => `${DAY_NAMES[d.date.getDay()]} ${d.words}`).join(', ')}`}
+        >
+          <defs>
+            <linearGradient id="tf-week-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" style={{ stopColor: 'var(--accent)', stopOpacity: 0.28 }} />
+              <stop offset="100%" style={{ stopColor: 'var(--accent)', stopOpacity: 0 }} />
+            </linearGradient>
+          </defs>
+          {[0, yMax / 2, yMax].map((v) => (
+            <g key={v}>
+              <line x1={padL} x2={width - padR} y1={y(v)} y2={y(v)} strokeWidth={1} style={{ stroke: 'var(--border)' }} />
+              <text x={padL - 8} y={y(v) + 3.5} textAnchor="end" fontSize={10} style={{ fill: 'var(--text-tertiary)' }}>
+                {v.toLocaleString()}
+              </text>
+            </g>
+          ))}
+          <path d={area} fill="url(#tf-week-fill)" />
+          <path d={line} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ stroke: 'var(--accent)' }} />
+          {week.map((d, i) => (
+            <text
+              key={i}
+              x={x(i)}
+              y={H - 6}
+              textAnchor="middle"
+              fontSize={11}
+              fontWeight={i === last ? 600 : 400}
+              style={{ fill: i === last ? 'var(--text-primary)' : 'var(--text-tertiary)' }}
+            >
+              {i === last ? 'Today' : DAY_NAMES[d.date.getDay()]}
+            </text>
+          ))}
+          {hover !== null && (
+            <line
+              x1={pts[hover][0]}
+              x2={pts[hover][0]}
+              y1={padT}
+              y2={base}
+              strokeWidth={1}
+              strokeDasharray="2 3"
+              style={{ stroke: 'var(--border-strong)' }}
+            />
+          )}
+          {[last, ...(hover !== null && hover !== last ? [hover] : [])].map((i) => (
+            <circle key={i} cx={pts[i][0]} cy={pts[i][1]} r={4.5} strokeWidth={2} style={{ fill: 'var(--accent)', stroke: 'var(--surface)' }} />
+          ))}
+          {week.map((_, i) => (
+            <rect
+              key={i}
+              x={x(i) - slot / 2}
+              y={0}
+              width={slot}
+              height={H}
+              fill="transparent"
+              onMouseEnter={() => setHover(i)}
+            />
+          ))}
+        </svg>
+      )}
+      {hover !== null && (
+        <div className="tf-tip" style={{ left: pts[hover][0], top: pts[hover][1] }}>
+          {DAY_NAMES[week[hover].date.getDay()]} {week[hover].date.getDate()}{' '}
+          {week[hover].date.toLocaleString('en', { month: 'short' })} ·{' '}
+          <b className="font-semibold">{week[hover].words.toLocaleString()} words</b>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function StatTile({
   label,
   value,
-  hint,
-  accent = false,
+  unit,
+  note,
 }: {
   label: string;
   value: string;
-  hint?: string;
-  accent?: boolean;
+  unit?: string;
+  note: string;
 }) {
   return (
-    <div
-      className="tf-card p-5"
-      style={{
-        borderTop: accent ? '2px solid var(--accent)' : undefined,
-      }}
-    >
-      <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+    <div className="tf-card px-[18px] py-4">
+      <div className="text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
         {label}
       </div>
-      <div className="mt-2 flex items-baseline justify-between gap-2">
-        <div className="text-2xl font-semibold tracking-tight tabular-nums">{value}</div>
-        {hint && (
-          <span
-            className="rounded-full px-2 py-0.5 text-[10.5px] font-medium"
-            style={{ background: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-          >
-            {hint}
-          </span>
+      <div className="mt-2 text-[22px] font-semibold tabular-nums" style={{ letterSpacing: '-0.025em' }}>
+        {value}
+        {unit && (
+          <small className="ml-1 text-xs font-medium" style={{ color: 'var(--text-tertiary)', letterSpacing: 0 }}>
+            {unit}
+          </small>
         )}
       </div>
+      <div className="mt-1 text-[11.5px] leading-snug" style={{ color: 'var(--text-tertiary)' }}>
+        {note}
+      </div>
     </div>
+  );
+}
+
+/* ============================================================================
+   Diagnostics
+   ============================================================================ */
+
+function DiagnosticsView({
+  status,
+  stats,
+  diagnostics,
+  onBattery,
+  screenContext,
+  onFixAccessibility,
+}: {
+  status: HelperStatus;
+  stats: StatsSummary | null;
+  diagnostics: Record<string, unknown> | null;
+  onBattery: boolean;
+  screenContext: boolean;
+  onFixAccessibility: () => void;
+}) {
+  const issues: Array<{ text: string; action: string; run: () => void }> = [];
+  if (!status.trusted) {
+    issues.push({
+      text: 'Accessibility is off, so suggestions can’t appear.',
+      action: 'Fix it',
+      run: onFixAccessibility,
+    });
+  }
+  if (status.fm !== 'available') {
+    issues.push({
+      text: `Apple Intelligence: ${FM_LABEL[status.fm] ?? status.fm}.`,
+      action: 'Open Settings',
+      run: () => void window.typenflow.openAppleIntelligence(),
+    });
+  }
+  if (!status.running) {
+    issues.push({
+      text: 'The helper process isn’t running.',
+      action: 'Restart',
+      run: () => void window.typenflow.relaunch(),
+    });
+  }
+  const first = issues[0];
+  const latency = stats?.latency;
+  const electron = String(diagnostics?.electron ?? status.electronVersion ?? '—');
+  const node = String(diagnostics?.node ?? '—');
+
+  return (
+    <>
+      {/* Health summary */}
+      <div className="tf-card flex items-center gap-3.5 px-5 py-[18px]">
+        <div
+          className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full"
+          style={
+            first
+              ? { background: 'var(--accent-soft)', color: 'var(--accent-text)' }
+              : { background: 'var(--success-soft)', color: 'var(--success)' }
+          }
+        >
+          {first ? (
+            <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7.5v5" />
+              <path d="M12 16h.01" />
+            </svg>
+          ) : (
+            <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="text-[14.5px] font-semibold tracking-tight">
+            {first
+              ? `${issues.length} thing${issues.length === 1 ? '' : 's'} need${issues.length === 1 ? 's' : ''} attention`
+              : 'Everything’s working'}
+          </div>
+          <div className="mt-0.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
+            {first ? first.text : 'Permissions granted · on-device model ready'}
+          </div>
+        </div>
+        {first && <PrimaryButton onClick={first.run}>{first.action}</PrimaryButton>}
+      </div>
+
+      <SectionLabel>Permissions</SectionLabel>
+      <Card>
+        <div className="tf-kv">
+          <span style={{ color: 'var(--text-secondary)' }}>
+            Accessibility
+            <span className="mt-px block text-[11.5px]" style={{ color: 'var(--text-tertiary)' }}>
+              Required · reads the field you type in
+            </span>
+          </span>
+          {status.trusted ? (
+            <span className="tf-status ok">Granted</span>
+          ) : (
+            <span className="flex items-center gap-2.5">
+              <span className="tf-status off">Off</span>
+              <SecondaryButton onClick={onFixAccessibility}>Fix</SecondaryButton>
+            </span>
+          )}
+        </div>
+        <div className="tf-kv">
+          <span style={{ color: 'var(--text-secondary)' }}>
+            Screen Recording
+            <span className="mt-px block text-[11.5px]" style={{ color: 'var(--text-tertiary)' }}>
+              Optional · on-screen context{screenContext ? '' : ' (turned off)'}
+            </span>
+          </span>
+          {status.screenTrusted ? (
+            <span className="tf-status ok">Granted</span>
+          ) : (
+            <span className="flex items-center gap-2.5">
+              <span className="tf-status muted">Not granted</span>
+              <SecondaryButton onClick={() => void window.typenflow.promptScreenRecording()}>
+                Grant
+              </SecondaryButton>
+            </span>
+          )}
+        </div>
+      </Card>
+
+      <SectionLabel>Apple Intelligence</SectionLabel>
+      <Card>
+        <div className="tf-kv">
+          <span style={{ color: 'var(--text-secondary)' }}>On-device model</span>
+          <span className={`tf-status ${status.fm === 'available' ? 'ok' : 'off'}`}>
+            {status.fm === 'available' ? 'Available' : FM_LABEL[status.fm] ?? status.fm}
+          </span>
+        </div>
+        <div className="tf-kv">
+          <span style={{ color: 'var(--text-secondary)' }}>Engine</span>
+          <span>Apple Foundation Models</span>
+        </div>
+        <div className="tf-kv">
+          <span style={{ color: 'var(--text-secondary)' }}>Helper process</span>
+          <span className={`tf-status ${status.running ? 'ok' : 'off'}`}>
+            {status.running ? 'Running' : 'Stopped'}
+          </span>
+        </div>
+      </Card>
+
+      <SectionLabel>Performance</SectionLabel>
+      <Card>
+        <div className="grid grid-cols-3">
+          {[
+            ['Typical response', latency?.sampleCount ? String(latency.p50Ms) : '—', latency?.sampleCount ? 'ms' : '', 'p50'],
+            ['Slowest 5%', latency?.sampleCount ? String(latency.p95Ms) : '—', latency?.sampleCount ? 'ms' : '', 'p95'],
+            ['Suggestions measured', (latency?.sampleCount ?? 0).toLocaleString(), '', 'samples'],
+          ].map(([label, value, unit, note], i) => (
+            <div key={label} className="px-5 py-4" style={i ? { borderLeft: '1px solid var(--border)' } : undefined}>
+              <div className="text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
+                {label}
+              </div>
+              <div className="mt-1.5 text-[22px] font-semibold tabular-nums" style={{ letterSpacing: '-0.02em' }}>
+                {value}
+                {unit && (
+                  <small className="ml-[3px] text-xs font-medium" style={{ color: 'var(--text-tertiary)', letterSpacing: 0 }}>
+                    {unit}
+                  </small>
+                )}
+              </div>
+              <div className="mt-0.5 text-[10.5px]" style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-tertiary)' }}>
+                {note}
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <SectionLabel>About</SectionLabel>
+      <Card>
+        {[
+          ['Typenflow', status.appVersion ?? '—', true],
+          ['macOS', status.macos || '—', true],
+          ['Electron · Node', `${electron} · ${node}`, true],
+          ['Power', onBattery ? 'On battery' : 'Plugged in', false],
+        ].map(([label, value, mono]) => (
+          <div key={String(label)} className="tf-kv">
+            <span style={{ color: 'var(--text-secondary)' }}>{label}</span>
+            <span className={mono ? 'select-text text-xs' : ''} style={mono ? { fontFamily: 'var(--font-mono)' } : undefined}>
+              {value}
+            </span>
+          </div>
+        ))}
+      </Card>
+
+      {/* Raw report: for support only */}
+      <details className="tf-raw tf-card mt-6">
+        <summary className="flex items-center gap-2.5 px-5 py-[13px] text-[13px] font-medium">
+          <svg className="tf-chev h-3 w-3" style={{ color: 'var(--text-tertiary)' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+          Raw report
+          <span className="ml-auto text-[11.5px] font-normal" style={{ color: 'var(--text-tertiary)' }}>
+            JSON for bug reports
+          </span>
+        </summary>
+        <pre
+          className="select-text overflow-x-auto px-5 pb-[18px] pt-1 text-[11.5px] leading-relaxed"
+          style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)' }}
+        >
+          {JSON.stringify(diagnostics ?? status, null, 2)}
+        </pre>
+      </details>
+    </>
   );
 }

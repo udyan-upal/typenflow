@@ -5,8 +5,9 @@
    Serene, tactile, macOS-native light & dark surfaces with smooth motion
    ============================================================================ */
 :root {
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
-  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+  /* Hanken Grotesk is bundled locally (@fontsource-variable), so no network is needed. */
+  --font-sans: "Hanken Grotesk Variable", "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  --font-display: "Hanken Grotesk Variable", "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
   --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -286,4 +287,184 @@ body {
 }
 .tf-select:hover {
   border-color: var(--accent);
+}
+
+/* ============================================================================
+   Buttons
+   ============================================================================ */
+.tf-btn-primary,
+.tf-btn-secondary,
+.tf-btn-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background 0.15s var(--ease-smooth), box-shadow 0.15s var(--ease-smooth),
+    color 0.15s var(--ease-smooth), transform 0.1s var(--ease-smooth);
+}
+.tf-btn-primary:active,
+.tf-btn-secondary:active {
+  transform: scale(0.98);
+}
+.tf-btn-primary {
+  padding: 6px 14px;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  color: #fff;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #fff) 0%, var(--accent) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 0 0 1px color-mix(in srgb, var(--accent) 70%, #000), 0 1px 2px rgba(60, 40, 20, 0.18);
+}
+.tf-btn-primary:hover {
+  background: var(--accent);
+}
+[data-theme="dark"] .tf-btn-primary {
+  color: #1C1712;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+.tf-btn-secondary {
+  padding: 6px 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 1px 1.5px rgba(24, 22, 19, 0.06);
+}
+.tf-btn-secondary:hover {
+  background: var(--surface-subtle);
+}
+.tf-btn-quiet {
+  padding: 6px 4px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: none;
+}
+.tf-btn-quiet:hover {
+  color: var(--accent-text);
+}
+.tf-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #fff;
+  background: #C2412F;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 2px rgba(60, 20, 10, 0.2);
+}
+.tf-btn-danger:hover {
+  background: #A93626;
+}
+
+/* ============================================================================
+   Status: a small glyph beside quiet text. No pills.
+   ============================================================================ */
+.tf-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.tf-status::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  background: currentColor;
+  -webkit-mask: var(--glyph) center / contain no-repeat;
+  mask: var(--glyph) center / contain no-repeat;
+}
+.tf-status.ok::before {
+  color: var(--success);
+  opacity: 0.85;
+  --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.tf-status.off {
+  color: var(--accent-text);
+  font-weight: 500;
+}
+.tf-status.off::before {
+  --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='none' stroke='black' stroke-width='1.6'/%3E%3Cpath d='M8 4.8v3.6' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3Ccircle cx='8' cy='11' r='.95'/%3E%3C/svg%3E");
+}
+.tf-status.muted {
+  color: var(--text-tertiary);
+}
+.tf-status.muted::before {
+  --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5.5' fill='none' stroke='black' stroke-width='1.5' stroke-dasharray='2.2 2.1'/%3E%3C/svg%3E");
+}
+
+/* Key/value row used on Diagnostics */
+.tf-kv {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 20px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+}
+.tf-kv:last-child {
+  border-bottom: 0;
+}
+
+/* Collapsible raw report */
+.tf-raw summary {
+  list-style: none;
+  cursor: pointer;
+}
+.tf-raw summary::-webkit-details-marker {
+  display: none;
+}
+.tf-raw summary .tf-chev {
+  transition: transform 0.15s var(--ease-smooth);
+}
+.tf-raw[open] summary .tf-chev {
+  transform: rotate(90deg);
+}
+
+/* ============================================================================
+   Stats
+   ============================================================================ */
+.tf-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background:
+    radial-gradient(120% 140% at 0% 0%, var(--accent-soft) 0%, transparent 55%),
+    radial-gradient(80% 120% at 100% 100%, color-mix(in srgb, var(--accent) 7%, transparent) 0%, transparent 60%),
+    var(--surface);
+  box-shadow: var(--card-shadow);
+}
+.tf-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 45%, transparent), transparent);
+}
+.tf-ring-fill {
+  filter: drop-shadow(0 0 6px var(--accent-ring));
+}
+.tf-tip {
+  position: absolute;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+  margin-top: -12px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  white-space: nowrap;
+  background: var(--text-primary);
+  color: var(--window-bg);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
 }

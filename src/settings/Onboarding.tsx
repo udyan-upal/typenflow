@@ -521,14 +521,10 @@ function KeyHint({ keys, label }: { keys: string[]; label: string }) {
   );
 }
 
+// Wizard buttons share the app's button styles, one size up for the footer.
 function Primary({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="rounded-lg px-4 py-2 text-[13px] font-medium text-white shadow-sm transition hover:opacity-90 active:scale-[0.98]"
-      style={{ background: 'var(--accent)' }}
-    >
+    <button type="button" onClick={onClick} className="tf-btn-primary" style={{ padding: '8px 16px', fontSize: 13 }}>
       {children}
     </button>
   );
@@ -536,16 +532,7 @@ function Primary({ onClick, children }: { onClick: () => void; children: React.R
 
 function Secondary({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="rounded-lg px-3.5 py-2 text-[12.5px] font-medium transition active:scale-[0.98]"
-      style={{
-        background: 'var(--surface-subtle)',
-        border: '1px solid var(--border-strong)',
-        color: 'var(--text-primary)',
-      }}
-    >
+    <button type="button" onClick={onClick} className="tf-btn-secondary" style={{ padding: '8px 14px' }}>
       {children}
     </button>
   );
@@ -553,12 +540,7 @@ function Secondary({ onClick, children }: { onClick: () => void; children: React
 
 function Ghost({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="rounded-lg px-2 py-2 text-[12.5px] font-medium transition"
-      style={{ color: 'var(--text-secondary)' }}
-    >
+    <button type="button" onClick={onClick} className="tf-btn-quiet" style={{ padding: '8px 8px' }}>
       {children}
     </button>
   );
