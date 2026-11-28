@@ -31,15 +31,19 @@ export class SampleCrypto {
     if (fs.existsSync(this.keyPath)) {
       const raw = fs.readFileSync(this.keyPath);
       if (canEncrypt && this.safeStorage) {
-        const { result, shouldReEncrypt } = await this.safeStorage.decryptStringAsync(raw);
-        this.key = Buffer.from(result, 'hex');
-        if (shouldReEncrypt) {
-          const reEncrypted = await this.safeStorage.encryptStringAsync(result);
-          fs.writeFileSync(this.keyPath, reEncrypted, { mode: 0o600 });
+        try {
+          const { result, shouldReEncrypt } = await this.safeStorage.decryptStringAsync(raw);
+          this.key = Buffer.from(result, 'hex');
+          if (shouldReEncrypt) {
+            const reEncrypted = await this.safeStorage.encryptStringAsync(result);
+            fs.writeFileSync(this.keyPath, reEncrypted, { mode: 0o600 });
+          }
+          return;
+        } catch {
+          // Key was sealed by a different Keychain identity (e.g. dev Electron vs packaged app).
+          // Fall through and generate a fresh key; old samples become unreadable.
         }
-        return;
-      }
-      if (raw.length === 32) {
+      } else if (raw.length === 32) {
         this.key = raw;
         return;
       }
