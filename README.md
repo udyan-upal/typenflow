@@ -68,7 +68,7 @@ To build only an unpacked `.app` bundle (faster for local testing, skips DMG cre
 pnpm run dist:dir
 ```
 
-> **Note:** Packaging uses `electron-builder.yml` and `build/entitlements.mac.plist` (hardened runtime, `arm64`, bundling `build/typenflow-helper` and `assets/icon.icns`). For signed & notarized distribution outside your own Mac, set standard Apple Developer signing/notarization environment variables (`CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`) before running `pnpm run dist:mac`.
+> **Note:** Packaging uses `electron-builder.yml` and `assets/entitlements.mac.plist` (`arm64`, bundling `build/typenflow-helper` and `assets/icon.icns`). Set `CSC_NAME` to the certificate to sign with, e.g. `export CSC_NAME="Apple Development: Your Name (TEAMID)"` (list yours with `security find-identity -v -p codesigning`). A stable certificate keeps macOS Accessibility grants across rebuilds. Without `CSC_NAME` the app is signed ad-hoc: it runs, but every rebuild needs Accessibility re-granted. Notarized distribution additionally needs a Developer ID certificate and `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`.
 
 ### Development & Testing
 
