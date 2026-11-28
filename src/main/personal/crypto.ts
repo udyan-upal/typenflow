@@ -7,59 +7,16 @@ const ALGO = 'aes-256-gcm';
 const IV_LEN = 12;
 const TAG_LEN = 16;
 
-export interface SafeStorageLike {
-  isAsyncEncryptionAvailable(): Promise<boolean>;
-  encryptStringAsync(plainText: string): Promise<Buffer>;
-  decryptStringAsync(encrypted: Buffer): Promise<{ result: string; shouldReEncrypt: boolean }>;
-}
-
+/**
+ * AES-256-GCM for writing samples. The key is a 32-byte file in the user's data dir
+ * (mode 0600). It is deliberately not wrapped with Electron safeStorage: the Keychain
+ * item that requires is bound to the code signature, so every re-signed build would
+ * prompt for the login password.
+ */
 export class SampleCrypto {
   private key: Buffer | null = null;
 
-  constructor(
-    private readonly keyPath: string = path.join(getDataDir(), 'sample-key.bin'),
-    private readonly safeStorage?: SafeStorageLike
-  ) {}
-
-  async init(): Promise<void> {
-    if (this.key) return;
-
-    const canEncrypt = this.safeStorage
-      ? await this.safeStorage.isAsyncEncryptionAvailable()
-      : false;
-
-    if (fs.existsSync(this.keyPath)) {
-      const raw = fs.readFileSync(this.keyPath);
-      if (canEncrypt && this.safeStorage) {
-        try {
-          const { result, shouldReEncrypt } = await this.safeStorage.decryptStringAsync(raw);
-          this.key = Buffer.from(result, 'hex');
-          if (shouldReEncrypt) {
-            const reEncrypted = await this.safeStorage.encryptStringAsync(result);
-            fs.writeFileSync(this.keyPath, reEncrypted, { mode: 0o600 });
-          }
-          return;
-        } catch {
-          // Key was sealed by a different Keychain identity (e.g. dev Electron vs packaged app).
-          // Fall through and generate a fresh key; old samples become unreadable.
-        }
-      } else if (raw.length === 32) {
-        this.key = raw;
-        return;
-      }
-    }
-
-    const generated = crypto.randomBytes(32);
-    fs.mkdirSync(path.dirname(this.keyPath), { recursive: true });
-    if (canEncrypt && this.safeStorage) {
-      const encrypted = await this.safeStorage.encryptStringAsync(generated.toString('hex'));
-      fs.writeFileSync(this.keyPath, encrypted, { mode: 0o600 });
-    } else {
-      fs.writeFileSync(this.keyPath, generated, { mode: 0o600 });
-    }
-
-    this.key = generated;
-  }
+  constructor(private readonly keyPath: string = path.join(getDataDir(), 'sample-key.bin')) {}
 
   private ensureKey(): Buffer {
     if (this.key) return this.key;
@@ -70,7 +27,8 @@ export class SampleCrypto {
         this.key = raw;
         return this.key;
       }
-      throw new Error('SampleCrypto key is encrypted; call init() before encrypt/decrypt.');
+      // Anything else is a legacy safeStorage-wrapped key we can no longer unwrap;
+      // replace it. Samples encrypted with it become unreadable.
     }
 
     const generated = crypto.randomBytes(32);

@@ -22,11 +22,11 @@ extraResources:
 mac:
   category: public.app-category.productivity
   icon: assets/icon.icns
-  identity: null
+  identity: "Apple Development: u.saha.upal@gmail.com (8U27AG3ZL8)"
   hardenedRuntime: false
   gatekeeperAssess: false
-  entitlements: build/entitlements.mac.plist
-  entitlementsInherit: build/entitlements.mac.plist
+  entitlements: assets/entitlements.mac.plist
+  entitlementsInherit: assets/entitlements.mac.plist
   target:
     - target: dmg
       arch:
