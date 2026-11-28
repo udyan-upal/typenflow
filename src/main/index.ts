@@ -15,6 +15,7 @@ import { AppRulesRepo } from './db/repos/appRules';
 import { EventsRepo } from './db/repos/events';
 import { SamplesRepo } from './db/repos/samples';
 import { AppSettings, SettingsRepo } from './db/repos/settings';
+import { SnippetsRepo } from './db/repos/snippets';
 import { VocabRepo } from './db/repos/vocab';
 import { AppleEngine } from './engines/AppleEngine';
 import { HelperBridge } from './helper/HelperBridge';
@@ -236,7 +237,7 @@ function openSettingsWindow(initialView: 'settings' | 'onboarding' = 'settings')
     height: 600,
     minWidth: 660,
     minHeight: 480,
-    title: 'typenflow',
+    title: 'Typenflow',
     titleBarStyle: 'hiddenInset',
     webPreferences: {
       preload: path.join(__dirname, '..', 'preload', 'settings.js'),
@@ -272,6 +273,7 @@ app.whenReady().then(async () => {
   const eventsRepo = new EventsRepo(db);
   const samplesRepo = new SamplesRepo(db);
   const vocabRepo = new VocabRepo(db);
+  const snippetsRepo = new SnippetsRepo(db);
   const appRules = new AppRulesService(appRulesRepo);
 
   const helper = new HelperBridge(resolveHelperPath());
@@ -296,6 +298,7 @@ app.whenReady().then(async () => {
     renderOverlay,
     {
       vocabRepo,
+      snippetsRepo,
       recorder,
       isOnBattery: () => battery.isOnBattery(),
     }
@@ -314,7 +317,7 @@ app.whenReady().then(async () => {
       battery.isOnBattery() && settings.battery.onRequestOnly ? ' · Battery (⌥Tab)' : '';
 
     const menu = Menu.buildFromTemplate([
-      { label: `typenflow — ${engineLabel}${batteryNote}`, enabled: false },
+      { label: `Typenflow — ${engineLabel}${batteryNote}`, enabled: false },
       {
         label: helper.status.trusted
           ? `Words saved today: ${stats.today.wordsSaved}`
@@ -372,7 +375,7 @@ app.whenReady().then(async () => {
       },
       { type: 'separator' },
       {
-        label: 'Quit typenflow',
+        label: 'Quit Typenflow',
         click: () => app.quit(),
       },
     ]);
@@ -382,7 +385,7 @@ app.whenReady().then(async () => {
   };
 
   tray = new Tray(resolveTrayIcon());
-  tray.setToolTip('typenflow');
+  tray.setToolTip('Typenflow');
   updateTray();
 
   registerIpcHandlers({
@@ -392,6 +395,7 @@ app.whenReady().then(async () => {
     eventsRepo,
     samplesRepo,
     vocabRepo,
+    snippetsRepo,
     recorder,
     battery,
     helper,

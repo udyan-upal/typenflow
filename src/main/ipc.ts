@@ -4,6 +4,7 @@ import type { AppRuleMode, AppRulesRepo } from './db/repos/appRules';
 import type { EventsRepo } from './db/repos/events';
 import type { SamplesRepo } from './db/repos/samples';
 import type { AppSettings, SettingsRepo } from './db/repos/settings';
+import type { SnippetsRepo } from './db/repos/snippets';
 import type { VocabKind, VocabRepo } from './db/repos/vocab';
 import type { HelperBridge } from './helper/HelperBridge';
 import type { WritingRecorder } from './personal/Recorder';
@@ -17,6 +18,7 @@ export interface IpcDeps {
   eventsRepo: EventsRepo;
   samplesRepo: SamplesRepo;
   vocabRepo: VocabRepo;
+  snippetsRepo: SnippetsRepo;
   recorder: WritingRecorder;
   battery: BatteryMonitor;
   helper: HelperBridge;
@@ -31,6 +33,7 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     eventsRepo,
     samplesRepo,
     vocabRepo,
+    snippetsRepo,
     recorder,
     battery,
     helper,
@@ -162,6 +165,17 @@ export function registerIpcHandlers(deps: IpcDeps): void {
       vocab: [],
     };
   });
+
+  // Snippets (M5)
+  ipcMain.handle('snippets:list', () => snippetsRepo.list());
+
+  ipcMain.handle('snippets:upsert', (_event, payload: { trigger: string; body: string }) =>
+    snippetsRepo.upsert(payload.trigger, payload.body)
+  );
+
+  ipcMain.handle('snippets:remove', (_event, payload: { trigger: string }) =>
+    snippetsRepo.remove(payload.trigger)
+  );
 
   // Battery (M4)
   ipcMain.handle('battery:status', () => ({

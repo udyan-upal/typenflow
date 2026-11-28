@@ -1,0 +1,53 @@
+appId: dev.typenflow.app
+productName: Typenflow
+copyright: Copyright © 2026 Udyan Saha Upal
+
+directories:
+  output: release
+  buildResources: assets
+
+files:
+  - dist/**/*
+  - package.json
+  - "!**/node_modules/**/*"
+
+extraResources:
+  - from: build/typenflow-helper
+    to: typenflow-helper
+  - from: assets/trayTemplate.png
+    to: assets/trayTemplate.png
+  - from: assets/trayTemplate@2x.png
+    to: assets/trayTemplate@2x.png
+
+mac:
+  category: public.app-category.productivity
+  icon: assets/icon.icns
+  identity: null
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  target:
+    - target: dmg
+      arch:
+        - arm64
+    - target: zip
+      arch:
+        - arm64
+  extendInfo:
+    LSUIElement: true
+    NSAppleEventsUsageDescription: Typenflow uses Accessibility to read the active text field and insert accepted autocomplete suggestions.
+    NSScreenCaptureUsageDescription: Typenflow optionally reads visible window text in RAM (never saved to disk) to improve autocomplete context.
+
+dmg:
+  title: Typenflow
+  window:
+    width: 540
+    height: 380
+  contents:
+    - x: 140
+      y: 190
+    - x: 400
+      y: 190
+      type: link
+      path: /Applications

@@ -22,6 +22,11 @@ contextBridge.exposeInMainWorld('typenflow', {
   removeVocab: (term: string) => ipcRenderer.invoke('personal:removeVocab', { term }),
   exportLearnedData: () => ipcRenderer.invoke('personal:export'),
   wipeLearnedData: () => ipcRenderer.invoke('personal:wipe'),
+  // M5 Snippets
+  listSnippets: () => ipcRenderer.invoke('snippets:list'),
+  upsertSnippet: (trigger: string, body: string) =>
+    ipcRenderer.invoke('snippets:upsert', { trigger, body }),
+  removeSnippet: (trigger: string) => ipcRenderer.invoke('snippets:remove', { trigger }),
   // M4 Battery
   getBatteryStatus: () => ipcRenderer.invoke('battery:status'),
   onBatteryChanged: (callback: (payload: { onBattery: boolean }) => void) => {

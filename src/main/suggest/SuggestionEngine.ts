@@ -6,6 +6,7 @@ import type {
   SettingsRepo,
   SuggestionLength,
 } from '../db/repos/settings';
+import type { Snippet, SnippetsRepo } from '../db/repos/snippets';
 import type { VocabRepo } from '../db/repos/vocab';
 import { EmojiSearch, matchEmojiTrigger, type EmojiCandidate } from '../emoji/EmojiSearch';
 import type { CompletionEngine } from '../engines/types';
@@ -19,7 +20,7 @@ import { countWords, matchTypeThrough, splitNextWord } from './accept';
 import { shouldSuggest } from './gates';
 import { extractPartialWord, postProcessSuggestion } from './postprocess';
 
-export type EngineState = 'IDLE' | 'DEBOUNCING' | 'REQUESTING' | 'SHOWING' | 'TYPO' | 'EMOJI';
+export type EngineState = 'IDLE' | 'DEBOUNCING' | 'REQUESTING' | 'SHOWING' | 'TYPO' | 'EMOJI' | 'SNIPPET';
 
 export interface OverlayRenderPayload {
   hidden: boolean;
@@ -38,6 +39,7 @@ export interface OverlayRenderPayload {
 
 export interface SuggestionEngineOptions {
   vocabRepo?: VocabRepo;
+  snippetsRepo?: SnippetsRepo;
   recorder?: WritingRecorder;
   isOnBattery?: () => boolean;
 }
@@ -52,6 +54,8 @@ export class SuggestionEngine {
   private activePartialWord = '';
   private activeTypo: TypoPayload | null = null;
   private dismissedTypoKey = '';
+  private activeSnippet: Snippet | null = null;
+  private dismissedSnippetKey = '';
 
   private activeEmojis: EmojiCandidate[] = [];
   private activeEmojiReplaceLen = 0;
@@ -127,6 +131,52 @@ export class SuggestionEngine {
           this.renderEmojiPicker(effectiveCtx);
           return;
         }
+      }
+    }
+
+    // 0b. Snippets trigger match (e.g. ;sig -> full signature)
+    if (
+      settings.enabled &&
+      appDecision.allowed &&
+      this.options.snippetsRepo &&
+      effectiveCtx.selLen === 0 &&
+      effectiveCtx.caret
+    ) {
+      const matchedSnippet = this.options.snippetsRepo.matchSuffix(effectiveCtx.before);
+      if (matchedSnippet) {
+        const snippetKey = `${effectiveCtx.bundleId}:${matchedSnippet.trigger}:${effectiveCtx.before.slice(-30)}`;
+        if (snippetKey !== this.dismissedSnippetKey) {
+          this.cancelInFlight();
+          this.activeCtx = effectiveCtx;
+          this.activeBefore = effectiveCtx.before;
+          this.activeSnippet = matchedSnippet;
+          this.activeSuggestion = '';
+          this.activeAlternatives = [];
+          this.activeTypo = null;
+          this.state = 'SNIPPET';
+          const flatPreview = matchedSnippet.body.replace(/\s+/g, ' ').trim();
+          const preview = flatPreview.length > 44 ? `${flatPreview.slice(0, 44)}…` : flatPreview;
+          this.onOverlay({
+            hidden: false,
+            mode: 'typo',
+            typo: {
+              word: matchedSnippet.trigger,
+              back: matchedSnippet.trigger.length,
+              len: matchedSnippet.trigger.length,
+              fix: preview,
+              trail: '',
+              partial: false,
+            },
+            caret: effectiveCtx.caret,
+            field: effectiveCtx.field,
+            font: effectiveCtx.font,
+          });
+          this.helper.arm({ tab: true, enter: true, esc: true, trigger: batteryOnRequestOnly });
+          return;
+        }
+      } else {
+        this.activeSnippet = null;
+        this.dismissedSnippetKey = '';
       }
     }
 
@@ -365,7 +415,30 @@ export class SuggestionEngine {
       if (this.state === 'TYPO' && this.activeTypo && this.activeCtx) {
         this.dismissedTypoKey = `${this.activeCtx.bundleId}:${this.activeTypo.word}:${this.activeCtx.before.slice(-30)}`;
       }
+      if (this.state === 'SNIPPET' && this.activeSnippet && this.activeCtx) {
+        this.dismissedSnippetKey = `${this.activeCtx.bundleId}:${this.activeSnippet.trigger}:${this.activeCtx.before.slice(-30)}`;
+      }
       this.dismiss('dismissed');
+      return;
+    }
+
+    // Handle Snippet expansion (Tab or Enter replaces trigger with body)
+    if (this.state === 'SNIPPET' && this.activeSnippet && this.activeCtx) {
+      if (k === 'tab' || k === 'enter') {
+        const snippet = this.activeSnippet;
+        const ctx = this.activeCtx;
+        this.eventsRepo.log({
+          bundleId: ctx.bundleId,
+          engine: 'snippet',
+          type: 'accept_all',
+          words: countWords(snippet.body),
+          chars: snippet.body.length,
+        });
+        this.dismiss('none');
+        this.helper.send({ c: 'insert', text: snippet.body, back: snippet.trigger.length });
+        return;
+      }
+      this.dismiss('none');
       return;
     }
 
@@ -507,6 +580,7 @@ export class SuggestionEngine {
     this.activeAlternatives = [];
     this.activePartialWord = '';
     this.activeTypo = null;
+    this.activeSnippet = null;
     this.activeEmojis = [];
     this.activeEmojiReplaceLen = 0;
     this.selectedEmojiIndex = 0;

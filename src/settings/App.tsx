@@ -7,6 +7,7 @@ import type {
   GhostColorPreset,
   HelperStatus,
   PersonalizationData,
+  Snippet,
   StatsSummary,
   SuggestionLength,
   ThemeMode,
@@ -17,6 +18,7 @@ type Tab =
   | 'general'
   | 'apps'
   | 'personalization'
+  | 'snippets'
   | 'battery'
   | 'shortcuts'
   | 'stats'
@@ -109,6 +111,16 @@ const TABS: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
     ),
   },
   {
+    id: 'snippets',
+    label: 'Snippets',
+    icon: (
+      <svg className="h-[15px] w-[15px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="16 18 22 12 16 6" />
+        <polyline points="8 6 2 12 8 18" />
+      </svg>
+    ),
+  },
+  {
     id: 'battery',
     label: 'Battery',
     icon: (
@@ -184,6 +196,9 @@ export default function App() {
   const [appQuery, setAppQuery] = useState('');
   const [stats, setStats] = useState<StatsSummary | null>(null);
   const [personal, setPersonal] = useState<PersonalizationData>({ sampleCount: 0, vocab: [] });
+  const [snippets, setSnippets] = useState<Snippet[]>([]);
+  const [newSnippetTrigger, setNewSnippetTrigger] = useState('');
+  const [newSnippetBody, setNewSnippetBody] = useState('');
   const [newTerm, setNewTerm] = useState('');
   const [exportMsg, setExportMsg] = useState('');
   const [confirmWipe, setConfirmWipe] = useState(false);
@@ -193,12 +208,13 @@ export default function App() {
   const [effectiveTheme, setEffectiveTheme] = useState<'light' | 'dark'>('light');
 
   const loadAll = async () => {
-    const [s, st, ap, stat, pers, batt] = await Promise.all([
+    const [s, st, ap, stat, pers, snips, batt] = await Promise.all([
       window.typenflow.getSettings(),
       window.typenflow.getStatus(),
       window.typenflow.listApps(),
       window.typenflow.getStats(),
       window.typenflow.getPersonalization(),
+      window.typenflow.listSnippets(),
       window.typenflow.getBatteryStatus(),
     ]);
     setSettings(s);
@@ -206,6 +222,7 @@ export default function App() {
     setApps(ap);
     setStats(stat);
     setPersonal(pers);
+    setSnippets(snips);
     setOnBattery(batt.onBattery);
   };
 
@@ -254,6 +271,8 @@ export default function App() {
     } else if (tab === 'personalization') {
       void window.typenflow.getPersonalization().then(setPersonal);
       setConfirmWipe(false);
+    } else if (tab === 'snippets') {
+      void window.typenflow.listSnippets().then(setSnippets);
     } else if (tab === 'battery') {
       void window.typenflow.getBatteryStatus().then((b) => setOnBattery(b.onBattery));
     }
@@ -305,7 +324,7 @@ export default function App() {
       >
         <div className="flex items-center gap-2.5">
           <BrandLogo size={22} />
-          <span className="text-[13.5px] font-semibold tracking-tight">typenflow</span>
+          <span className="text-[13.5px] font-semibold tracking-tight">Typenflow</span>
         </div>
 
         <div
@@ -436,7 +455,7 @@ export default function App() {
           {tab === 'onboarding' && (
             <div key="onboarding" className="tf-animate-in mx-auto max-w-xl space-y-5">
               <PageHeader
-                title="Welcome to typenflow"
+                title="Welcome to Typenflow"
                 subtitle="100% local, system-wide AI autocomplete for macOS. Nothing ever leaves your Mac."
               />
 
@@ -1093,6 +1112,104 @@ export default function App() {
                     })
                   }
                 />
+              </Card>
+            </div>
+          )}
+
+          {tab === 'snippets' && (
+            <div key="snippets" className="tf-animate-in mx-auto max-w-xl space-y-5 pb-6">
+              <PageHeader
+                title="Snippets"
+                subtitle="Type a short trigger (like ;sig or /email) anywhere and press Tab or Enter to expand."
+              />
+
+              <Card>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const trig = newSnippetTrigger.trim();
+                    const body = newSnippetBody.trim();
+                    if (trig.length < 2 || body.length === 0) return;
+                    const updated = await window.typenflow.upsertSnippet(trig, body);
+                    setSnippets(updated);
+                    setNewSnippetTrigger('');
+                    setNewSnippetBody('');
+                  }}
+                  className="space-y-3 p-5"
+                >
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <input
+                      type="text"
+                      value={newSnippetTrigger}
+                      onChange={(e) => setNewSnippetTrigger(e.target.value)}
+                      placeholder="Trigger (e.g. ;sig)"
+                      className="col-span-1 select-text rounded-lg px-3 py-2 text-xs outline-none"
+                      style={{
+                        background: 'var(--surface-subtle)',
+                        border: '1px solid var(--border-strong)',
+                        color: 'var(--text-primary)',
+                      }}
+                    />
+                    <input
+                      type="text"
+                      value={newSnippetBody}
+                      onChange={(e) => setNewSnippetBody(e.target.value)}
+                      placeholder="Expanded text (e.g. Best regards, Upal)"
+                      className="col-span-2 select-text rounded-lg px-3 py-2 text-xs outline-none"
+                      style={{
+                        background: 'var(--surface-subtle)',
+                        border: '1px solid var(--border-strong)',
+                        color: 'var(--text-primary)',
+                      }}
+                    />
+                  </div>
+                  <div className="flex justify-end">
+                    <PrimaryButton onClick={() => {}}>Save Snippet</PrimaryButton>
+                  </div>
+                </form>
+              </Card>
+
+              <SectionLabel>Saved Snippets ({snippets.length})</SectionLabel>
+              <Card>
+                {snippets.length === 0 ? (
+                  <div className="px-5 py-8 text-center text-xs" style={{ color: 'var(--text-tertiary)' }}>
+                    No snippets yet. Add a trigger like <kbd className="tf-kbd">;sig</kbd> or{' '}
+                    <kbd className="tf-kbd">/cal</kbd> above.
+                  </div>
+                ) : (
+                  snippets.map((snip) => (
+                    <Row
+                      key={snip.trigger}
+                      title={snip.trigger}
+                      description={snip.body}
+                    >
+                      <div className="flex items-center gap-2">
+                        <SecondaryButton
+                          onClick={() => {
+                            setNewSnippetTrigger(snip.trigger);
+                            setNewSnippetBody(snip.body);
+                          }}
+                        >
+                          Edit
+                        </SecondaryButton>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const next = await window.typenflow.removeSnippet(snip.trigger);
+                            setSnippets(next);
+                          }}
+                          className="rounded-lg px-2.5 py-1.5 text-xs font-medium transition"
+                          style={{
+                            background: 'var(--surface-subtle)',
+                            color: 'var(--text-tertiary)',
+                          }}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </Row>
+                  ))
+                )}
               </Card>
             </div>
           )}

@@ -1,5 +1,6 @@
 {
   "name": "typenflow",
+  "productName": "Typenflow",
   "version": "1.0.0",
   "description": "System-wide local AI autocomplete for macOS",
   "author": {
@@ -10,9 +11,12 @@
   "packageManager": "pnpm@12.3.4",
   "scripts": {
     "build:helper": "bash scripts/build-helper.sh",
+    "build:icon": "bash scripts/build-icon.sh",
     "build:electron": "node scripts/build.mjs",
     "build:settings": "vite build",
     "build": "pnpm run build:helper && pnpm run build:electron && pnpm run build:settings",
+    "dist:dir": "pnpm run build && electron-builder --mac --arm64 --dir",
+    "dist:mac": "pnpm run build && electron-builder --mac --arm64",
     "dev": "node scripts/dev.mjs",
     "start": "electron .",
     "test": "vitest run",
@@ -25,6 +29,7 @@
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^4.4.1",
     "electron": "^45.5.0",
+    "electron-builder": "^26.0.12",
     "esbuild": "^0.25.5",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

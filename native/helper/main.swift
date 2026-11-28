@@ -16,6 +16,12 @@ func runSelfTest(testFM: Bool) {
     let screenTrusted = screenContext.hasPermission()
     let spellCheck = spelling.analyze(before: "I went to teh ")
 
+    // Offscreen NSTextView smoke test verifying AppKit text storage & layout manager
+    let textView = NSTextView(frame: NSRect(x: 0, y: 0, width: 320, height: 80))
+    textView.string = "Hello typenflow"
+    textView.setSelectedRange(NSRange(location: textView.string.count, length: 0))
+    let nsTextViewOk = (textView.string == "Hello typenflow" && textView.selectedRange().location == 15)
+
     struct SelfTestReport: Encodable {
         let ok: Bool
         let macos: String
@@ -23,15 +29,17 @@ func runSelfTest(testFM: Bool) {
         let screenTrusted: Bool
         let fm: String
         let spellTestTypoFix: String?
+        let nsTextViewOk: Bool
     }
 
     let report = SelfTestReport(
-        ok: true,
+        ok: nsTextViewOk,
         macos: macOSVersionString(),
         trusted: trusted,
         screenTrusted: screenTrusted,
         fm: fmStatus,
-        spellTestTypoFix: spellCheck.typo?.fix
+        spellTestTypoFix: spellCheck.typo?.fix,
+        nsTextViewOk: nsTextViewOk
     )
     JSONLEmitter.shared.send(report)
 

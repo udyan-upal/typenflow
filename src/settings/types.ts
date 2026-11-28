@@ -65,6 +65,11 @@ export interface PersonalizationData {
   vocab: VocabEntry[];
 }
 
+export interface Snippet {
+  trigger: string;
+  body: string;
+}
+
 export interface DailyStatRow {
   day: string;
   shown: number;
@@ -124,6 +129,9 @@ export interface TypenflowAPI {
   removeVocab: (term: string) => Promise<VocabEntry[]>;
   exportLearnedData: () => Promise<{ saved: boolean; path?: string }>;
   wipeLearnedData: () => Promise<PersonalizationData>;
+  listSnippets: () => Promise<Snippet[]>;
+  upsertSnippet: (trigger: string, body: string) => Promise<Snippet[]>;
+  removeSnippet: (trigger: string) => Promise<Snippet[]>;
   getBatteryStatus: () => Promise<{ onBattery: boolean }>;
   onBatteryChanged: (cb: (payload: { onBattery: boolean }) => void) => () => void;
   onStatusChanged: (cb: (status: HelperStatus) => void) => () => void;
