@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld('typenflow', {
   openAppleIntelligence: () => ipcRenderer.invoke('system:openAppleIntelligence'),
   openAccessibility: () => ipcRenderer.invoke('system:openAccessibility'),
   openScreenRecording: () => ipcRenderer.invoke('system:openScreenRecording'),
+  relaunch: () => ipcRenderer.invoke('app:relaunch'),
+  resetAccessibility: () => ipcRenderer.invoke('system:resetAccessibility'),
   listApps: () => ipcRenderer.invoke('apps:list'),
   setAppMode: (bundleId: string, mode: string, name?: string) =>
     ipcRenderer.invoke('apps:setMode', { bundleId, mode, name }),

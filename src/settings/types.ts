@@ -118,6 +118,8 @@ export interface TypenflowAPI {
   openAppleIntelligence: () => Promise<boolean>;
   openAccessibility: () => Promise<boolean>;
   openScreenRecording: () => Promise<boolean>;
+  relaunch: () => Promise<boolean>;
+  resetAccessibility: () => Promise<boolean>;
   listApps: () => Promise<AppRule[]>;
   setAppMode: (bundleId: string, mode: AppRuleMode, name?: string) => Promise<AppRule[]>;
   getStats: () => Promise<StatsSummary>;

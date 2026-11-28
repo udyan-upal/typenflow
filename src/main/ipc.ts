@@ -1,4 +1,5 @@
 import { app, dialog, ipcMain, nativeTheme, shell } from 'electron';
+import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import type { AppRuleMode, AppRulesRepo } from './db/repos/appRules';
 import type { EventsRepo } from './db/repos/events';
@@ -10,6 +11,9 @@ import type { HelperBridge } from './helper/HelperBridge';
 import type { WritingRecorder } from './personal/Recorder';
 import type { BatteryMonitor } from './power/Battery';
 import { inferAppKind, type AppRulesService } from './rules/AppRules';
+
+/** Must match `appId` in electron-builder.yml. */
+const APP_BUNDLE_ID = 'dev.typenflow.app';
 
 export interface IpcDeps {
   settingsRepo: SettingsRepo;
@@ -89,6 +93,29 @@ export function registerIpcHandlers(deps: IpcDeps): void {
   ipcMain.handle('system:openScreenRecording', () => {
     void shell.openExternal(
       'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture'
+    );
+    return true;
+  });
+
+  ipcMain.handle('app:relaunch', () => {
+    // Screen Recording (and sometimes Accessibility) only take effect after a restart.
+    app.relaunch();
+    app.quit();
+    return true;
+  });
+
+  ipcMain.handle('system:resetAccessibility', async () => {
+    // A reinstall/rebuild changes the ad-hoc signature, so macOS keeps a stale entry that
+    // shows "on" but no longer matches. Drop our own entry, then ask again.
+    // Only in the packaged app: unpackaged, the bundle is Electron's, not ours.
+    if (app.isPackaged) {
+      await new Promise<void>((resolve) => {
+        execFile('/usr/bin/tccutil', ['reset', 'Accessibility', APP_BUNDLE_ID], () => resolve());
+      });
+    }
+    helper.send({ c: 'prompt' });
+    void shell.openExternal(
+      'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'
     );
     return true;
   });

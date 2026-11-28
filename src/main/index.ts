@@ -5,7 +5,6 @@ import {
   Tray,
   nativeImage,
   nativeTheme,
-  safeStorage,
   screen,
 } from 'electron';
 import fs from 'node:fs';
@@ -225,6 +224,11 @@ function renderOverlay(payload: OverlayRenderPayload): void {
 }
 
 function openSettingsWindow(initialView: 'settings' | 'onboarding' = 'settings'): void {
+  // Menu-bar apps are never frontmost on their own; show a Dock icon while the window is open
+  // so it can be found with Cmd-Tab, and pull focus so it doesn't open behind other apps.
+  void app.dock?.show();
+  app.focus({ steal: true });
+
   if (settingsWin && !settingsWin.isDestroyed()) {
     settingsWin.show();
     settingsWin.focus();
@@ -257,6 +261,7 @@ function openSettingsWindow(initialView: 'settings' | 'onboarding' = 'settings')
 
   settingsWin.on('closed', () => {
     settingsWin = null;
+    app.dock?.hide();
   });
 }
 
@@ -278,8 +283,7 @@ app.whenReady().then(async () => {
 
   const helper = new HelperBridge(resolveHelperPath());
   const appleEngine = new AppleEngine(helper);
-  const sampleCrypto = new SampleCrypto(undefined, safeStorage);
-  await sampleCrypto.init();
+  const sampleCrypto = new SampleCrypto();
   const recorder = new WritingRecorder(settingsRepo, samplesRepo, vocabRepo, sampleCrypto, helper);
   const battery = new BatteryMonitor();
   battery.start();
@@ -474,16 +478,43 @@ app.whenReady().then(async () => {
     }
   });
 
+  const needsSetup = () => !settingsRepo.get('onboardingDone') || !helper.status.trusted;
+
+  // Decide on the first window once the helper reports permissions. Fall back to a timer
+  // in case the helper never starts, so the user still sees something.
+  let launchHandled = false;
+  const handleLaunch = () => {
+    if (launchHandled) return;
+    launchHandled = true;
+    clearTimeout(launchFallback);
+    if (needsSetup()) {
+      openSettingsWindow('onboarding');
+    } else if (!app.getLoginItemSettings().wasOpenedAtLogin) {
+      // Opened by the user (not by login): show Settings so the click visibly does something.
+      openSettingsWindow('settings');
+    }
+  };
+  const launchFallback = setTimeout(handleLaunch, 3000);
+  helper.once('ready', handleLaunch);
+
+  // Clicking the app in Finder/Launchpad/Spotlight while it is already running.
+  app.on('activate', () => {
+    if (!launchHandled) return handleLaunch();
+    openSettingsWindow(needsSetup() ? 'onboarding' : 'settings');
+  });
+
   helper.start();
 
-  const initialSettings = settingsRepo.getAll();
-  if (!initialSettings.onboardingDone) {
-    openSettingsWindow('onboarding');
-  }
-
+  let shuttingDown = false;
   app.on('before-quit', () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
     if (pauseTimer) clearTimeout(pauseTimer);
+    clearTimeout(launchFallback);
     recorder.flush();
+    // The helper's exit emits 'status'; detach first so no handler touches the closed DB.
+    helper.removeAllListeners();
+    battery.removeAllListeners();
     helper.stop();
     db.close();
   });

@@ -12,6 +12,7 @@ import type {
   SuggestionLength,
   ThemeMode,
 } from './types';
+import { Onboarding } from './Onboarding';
 
 type Tab =
   | 'onboarding'
@@ -71,7 +72,7 @@ const GHOST_COLORS: Array<{
 const TABS: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
   {
     id: 'onboarding',
-    label: 'Onboarding',
+    label: 'Setup',
     icon: (
       <svg className="h-[15px] w-[15px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z" />
@@ -312,6 +313,26 @@ export default function App() {
     ...(stats?.last7Days.daily.map((d) => d.wordsSaved) ?? [1])
   );
 
+  if (!settings.onboardingDone && tab === 'onboarding') {
+    return (
+      <div className="flex h-screen flex-col select-none" style={{ background: 'var(--window-bg)' }}>
+        <header className="titlebar-drag flex h-12 shrink-0 items-center justify-center gap-2">
+          <BrandLogo size={20} />
+          <span className="text-[13px] font-semibold tracking-tight">Typenflow Setup</span>
+        </header>
+        <div className="min-h-0 flex-1">
+          <Onboarding
+            settings={settings}
+            status={status}
+            standalone
+            patchSettings={patchSettings}
+            onFinish={() => setTab('general')}
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-screen flex-col select-none">
       {/* Unified macOS Titlebar */}
@@ -452,103 +473,32 @@ export default function App() {
 
         {/* Main Content Pane */}
         <main className="flex-1 overflow-y-auto px-8 py-7">
-          {tab === 'onboarding' && (
-            <div key="onboarding" className="tf-animate-in mx-auto max-w-xl space-y-5">
-              <PageHeader
-                title="Welcome to Typenflow"
-                subtitle="100% local, system-wide AI autocomplete for macOS. Nothing ever leaves your Mac."
-              />
-
-              <Card>
-                <Row
-                  title="Accessibility permission"
-                  badge="1"
-                  description="Reads the focused text field, aligns ghost text, and captures Tab."
-                >
-                  {status.trusted ? (
-                    <StatusPill>Granted ✓</StatusPill>
-                  ) : (
-                    <PrimaryButton onClick={() => void window.typenflow.promptAccessibility()}>
-                      Grant Permission
-                    </PrimaryButton>
-                  )}
-                </Row>
-
-                <Row
-                  title="Apple Intelligence"
-                  badge="2"
-                  description={
-                    status.fm === 'available'
-                      ? `On-device model ready on macOS ${status.macos}.`
-                      : `Status: ${status.fm}. Enable Apple Intelligence in System Settings.`
-                  }
-                >
-                  {status.fm === 'available' ? (
-                    <StatusPill>Ready ✓</StatusPill>
-                  ) : (
-                    <SecondaryButton onClick={() => void window.typenflow.openAppleIntelligence()}>
-                      Open Settings
-                    </SecondaryButton>
-                  )}
-                </Row>
-
-                <Row
-                  title="Screen context (optional)"
-                  badge="3"
-                  description="Reads on-screen window text in RAM once per context (never saved)."
-                >
-                  {status.screenTrusted ? (
-                    <StatusPill>Granted ✓</StatusPill>
-                  ) : (
-                    <SecondaryButton
-                      onClick={async () => {
-                        await window.typenflow.promptScreenRecording();
-                        await patchSettings({ screenContext: true });
-                      }}
-                    >
-                      Grant Permission
-                    </SecondaryButton>
-                  )}
-                </Row>
-
-                <div className="px-5 py-4">
-                  <div className="flex items-center gap-2">
-                    <StepBadge>4</StepBadge>
-                    <div className="text-[13.5px] font-medium">Try it out</div>
-                  </div>
-                  <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                    Type a sentence below and pause briefly. Press <kbd className="tf-kbd">Tab</kbd> for next
-                    word, <kbd className="tf-kbd">`</kbd> or <kbd className="tf-kbd">⇧Tab</kbd> for the full
-                    phrase, or <kbd className="tf-kbd">Esc</kbd> to dismiss.
-                  </p>
-                  <textarea
-                    rows={3}
-                    placeholder="Thanks for sending over the..."
-                    className="mt-3 w-full select-text rounded-xl px-3.5 py-2.5 text-[13.5px] outline-none transition"
-                    style={{
-                      background: 'var(--surface-subtle)',
-                      border: '1px solid var(--border-strong)',
-                      color: 'var(--text-primary)',
-                    }}
-                  />
+          {tab !== 'onboarding' && !status.trusted && (
+            <div
+              className="tf-animate-in mx-auto mb-5 flex max-w-xl items-center justify-between gap-4 rounded-xl px-4 py-3"
+              style={{ background: 'var(--accent-soft)' }}
+            >
+              <div className="min-w-0">
+                <div className="text-[13px] font-semibold" style={{ color: 'var(--accent-text)' }}>
+                  Accessibility permission is off
                 </div>
-              </Card>
-
-              <div className="flex items-center justify-between pt-1">
-                <span className="text-[11.5px]" style={{ color: 'var(--text-tertiary)' }}>
-                  Google Docs: enable Tools → Accessibility → Screen reader support.
-                </span>
-                {!settings.onboardingDone && (
-                  <PrimaryButton
-                    onClick={async () => {
-                      await patchSettings({ onboardingDone: true });
-                      setTab('general');
-                    }}
-                  >
-                    Finish Setup
-                  </PrimaryButton>
-                )}
+                <div className="mt-0.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
+                  Typenflow can’t show suggestions until you allow it.
+                </div>
               </div>
+              <PrimaryButton onClick={() => setTab('onboarding')}>Fix it</PrimaryButton>
+            </div>
+          )}
+
+          {tab === 'onboarding' && (
+            <div key="onboarding" className="tf-animate-in">
+              <Onboarding
+                settings={settings}
+                status={status}
+                standalone={false}
+                patchSettings={patchSettings}
+                onFinish={() => setTab('general')}
+              />
             </div>
           )}
 
