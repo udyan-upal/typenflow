@@ -137,7 +137,7 @@
       ghostWrap.classList.remove('is-accepted');
       ghostWrap.classList.add('is-visible');
       stage.classList.remove('is-typing');
-      statusEl.textContent = 'Ghost ready';
+      statusEl.textContent = 'Suggestion ready';
       noteEl.textContent = 'Click Accept or press Tab';
       acceptBtn.disabled = false;
       canAcceptManually = true;
@@ -179,7 +179,7 @@
           ghostWordsEl.textContent = beat.ghost;
           ghostWrap.classList.remove('is-accepted');
           ghostWrap.classList.add('is-visible');
-          statusEl.textContent = 'Ghost ready';
+          statusEl.textContent = 'Suggestion ready';
           noteEl.textContent = 'Press Tab to accept';
 
           const result = await waitForAcceptOrTimeout(1450, id);
@@ -191,7 +191,7 @@
           statusEl.textContent = 'Accepted';
           noteEl.textContent = result.manual
             ? 'Accepted with Tab'
-            : 'Tab turns ghost text into your text';
+            : 'Tab turns the suggestion into your text';
 
           if (!(await wait(360, id))) return;
 
@@ -223,7 +223,7 @@
         acceptBtn.disabled = true;
         canAcceptManually = false;
         statusEl.textContent = 'Accepted';
-        noteEl.textContent = 'Accepted. In the app, Tab turns ghost text into your text.';
+        noteEl.textContent = 'Accepted. In the app, Tab turns the suggestion into your text.';
       }
     };
 
