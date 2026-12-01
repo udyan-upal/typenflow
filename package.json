@@ -42,10 +42,14 @@
     "dev": "node scripts/dev.mjs",
     "start": "electron .",
     "typecheck": "tsc --noEmit",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "check": "biome ci .",
     "test": "vitest run",
     "test:helper": "./build/typenflow-helper --selftest"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
     "@tailwindcss/vite": "^4.1.18",
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.0",

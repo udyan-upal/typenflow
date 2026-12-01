@@ -96,7 +96,7 @@ export function scanInstalledApps(forceRefresh = false): InstalledApp[] {
   }
 
   const list = Array.from(byBundleId.values()).sort((a, b) =>
-    a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
+    a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
   );
 
   cachedApps = list;

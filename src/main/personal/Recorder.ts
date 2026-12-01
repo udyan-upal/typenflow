@@ -27,7 +27,7 @@ export class WritingRecorder {
     private readonly samplesRepo: SamplesRepo,
     private readonly vocabRepo: VocabRepo,
     private readonly crypto: SampleCrypto,
-    private readonly helper: HelperBridge
+    private readonly helper: HelperBridge,
   ) {}
 
   observeContext(ctx: HelperContext, appKind: AppKind, allowRecord: boolean): void {
@@ -37,7 +37,11 @@ export class WritingRecorder {
       return;
     }
 
-    if (!this.session || this.session.elementId !== ctx.elementId || this.session.bundleId !== ctx.bundleId) {
+    if (
+      !this.session ||
+      this.session.elementId !== ctx.elementId ||
+      this.session.bundleId !== ctx.bundleId
+    ) {
       this.flush();
       this.session = {
         elementId: ctx.elementId,

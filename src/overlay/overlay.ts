@@ -147,15 +147,21 @@ window.overlayAPI.onRender((payload) => {
 
     span.style.fontSize = `${fontSize}px`;
 
-    if (payload.font && payload.font.family) {
+    if (payload.font?.family) {
       span.style.fontFamily = `"${payload.font.family}", -apple-system, BlinkMacSystemFont, sans-serif`;
     }
 
     const preset = payload.ghostColor ?? 'auto';
     if (preset !== 'auto' && preset in GHOST_PRESET_COLORS) {
       span.style.color = GHOST_PRESET_COLORS[preset];
-    } else if (payload.font && Array.isArray(payload.font.color) && payload.font.color.length >= 3) {
-      const [r, g, b] = payload.font.color.map((c) => Math.round(Math.max(0, Math.min(1, c)) * 255));
+    } else if (
+      payload.font &&
+      Array.isArray(payload.font.color) &&
+      payload.font.color.length >= 3
+    ) {
+      const [r, g, b] = payload.font.color.map((c) =>
+        Math.round(Math.max(0, Math.min(1, c)) * 255),
+      );
       span.style.color = `rgba(${r}, ${g}, ${b}, ${isPill ? 0.72 : 0.42})`;
     }
 

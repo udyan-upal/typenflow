@@ -21,7 +21,9 @@ describe('Sanitizer (M4)', () => {
   });
 
   it('rejects password manager apps and segments shorter than 3 words', () => {
-    expect(sanitizeWritingSegment('This is a normal sentence', 'com.1password.1password')).toBeNull();
+    expect(
+      sanitizeWritingSegment('This is a normal sentence', 'com.1password.1password'),
+    ).toBeNull();
     expect(sanitizeWritingSegment('only two')).toBeNull();
   });
 });
@@ -29,7 +31,7 @@ describe('Sanitizer (M4)', () => {
 describe('Vocab extraction (M4)', () => {
   it('extracts mid-sentence proper names, technical identifiers, and domain words', () => {
     const terms = extractVocabTerms(
-      'I asked Upal to review typenflow and CGEventTap architecture yesterday.'
+      'I asked Upal to review typenflow and CGEventTap architecture yesterday.',
     );
     const names = terms.filter((t) => t.kind === 'name').map((t) => t.term);
     const words = terms.filter((t) => t.kind === 'word').map((t) => t.term);
@@ -107,7 +109,7 @@ describe('Battery mode in SuggestionEngine (M4)', () => {
       { evaluate: () => ({ allowed: true, kind: 'notes' as const, recordAllowed: true }) } as never,
       { log: vi.fn() } as never,
       vi.fn(),
-      { isOnBattery: () => true }
+      { isOnBattery: () => true },
     );
 
     const ctx: HelperContext = {

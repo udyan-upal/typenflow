@@ -12,7 +12,7 @@ export interface EmojiCandidate {
   name: string;
 }
 
-const TRIGGER_REGEX = /(?:^|\s):([a-z0-9_+\-]{2,30})$/i;
+const TRIGGER_REGEX = /(?:^|\s):([a-z0-9_+-]{2,30})$/i;
 
 export function matchEmojiTrigger(before: string): EmojiTriggerMatch | null {
   const match = before.match(TRIGGER_REGEX);

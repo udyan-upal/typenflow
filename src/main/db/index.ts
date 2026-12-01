@@ -59,7 +59,7 @@ export function runMigrations(db: SqliteDb): void {
   `);
 
   const applied = new Set(
-    (db.prepare('SELECT name FROM migrations').all() as Array<{ name: string }>).map((r) => r.name)
+    (db.prepare('SELECT name FROM migrations').all() as Array<{ name: string }>).map((r) => r.name),
   );
 
   const migDir = resolveMigrationsDir();

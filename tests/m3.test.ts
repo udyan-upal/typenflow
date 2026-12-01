@@ -36,10 +36,18 @@ function makeHarness(settingsOverride: Partial<AppSettings> = {}) {
   const logged: unknown[] = [];
 
   const helper = {
-    status: { running: true, trusted: true, macos: '27.2.1', fm: 'available', activeApp: { bundleId: 'com.apple.Notes', name: 'Notes' } },
+    status: {
+      running: true,
+      trusted: true,
+      macos: '27.2.1',
+      fm: 'available',
+      activeApp: { bundleId: 'com.apple.Notes', name: 'Notes' },
+    },
     send: vi.fn((cmd: unknown) => sent.push(cmd)),
     arm: vi.fn((opts: unknown) => sent.push({ c: 'state', ...(opts as object) })),
-    armSuggestion: vi.fn((digits = 0) => sent.push({ c: 'state', tab: true, shiftTab: true, digits, esc: true })),
+    armSuggestion: vi.fn((digits = 0) =>
+      sent.push({ c: 'state', tab: true, shiftTab: true, digits, esc: true }),
+    ),
     disarm: vi.fn(() => sent.push({ c: 'state', tab: false })),
   };
 
@@ -70,7 +78,7 @@ function makeHarness(settingsOverride: Partial<AppSettings> = {}) {
     settingsRepo as never,
     appRules as never,
     eventsRepo as never,
-    (payload) => overlays.push(payload)
+    (payload) => overlays.push(payload),
   );
 
   return { suggest, helper, sent, overlays, logged };
@@ -104,7 +112,7 @@ describe('SuggestionEngine M3 features', () => {
       makeCtx({
         before: 'I went to teh ',
         typo: { word: 'teh', back: 4, len: 3, fix: 'the', trail: ' ', partial: false },
-      })
+      }),
     );
 
     const last = overlays[overlays.length - 1];
@@ -122,7 +130,7 @@ describe('SuggestionEngine M3 features', () => {
       makeCtx({
         before: 'Please check th',
         wordCompletions: ['there', 'their', 'then'],
-      })
+      }),
     );
 
     const last = overlays[overlays.length - 1];

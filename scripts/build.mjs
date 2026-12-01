@@ -12,13 +12,10 @@ const watch = process.argv.includes('--watch');
 function copyAssets() {
   // Overlay static files
   fs.mkdirSync(path.join(dist, 'overlay'), { recursive: true });
-  fs.copyFileSync(
-    path.join(root, 'src/overlay/index.html'),
-    path.join(dist, 'overlay/index.html')
-  );
+  fs.copyFileSync(path.join(root, 'src/overlay/index.html'), path.join(dist, 'overlay/index.html'));
   fs.copyFileSync(
     path.join(root, 'src/overlay/overlay.css'),
-    path.join(dist, 'overlay/overlay.css')
+    path.join(dist, 'overlay/overlay.css'),
   );
 
   // SQL migrations

@@ -1,8 +1,8 @@
 import {
-  AppKind,
-  AppRule,
-  AppRuleMode,
-  AppRulesRepo,
+  type AppKind,
+  type AppRule,
+  type AppRuleMode,
+  type AppRulesRepo,
   PASSWORD_MANAGER_BUNDLE_IDS,
 } from '../db/repos/appRules';
 import type { AppSettings } from '../db/repos/settings';
@@ -109,14 +109,14 @@ export class AppRulesService {
       const locked = PASSWORD_MANAGER_BUNDLE_IDS.has(app.bundleId);
       const mode: AppRuleMode = locked
         ? 'off'
-        : saved?.mode ?? defaultModeForBundle(app.bundleId, kind);
+        : (saved?.mode ?? defaultModeForBundle(app.bundleId, kind));
 
       return {
         bundleId: app.bundleId,
         name: app.name,
         mode,
         kind,
-        record: locked ? false : saved?.record ?? (kind !== 'code' && kind !== 'terminal'),
+        record: locked ? false : (saved?.record ?? (kind !== 'code' && kind !== 'terminal')),
         locked,
         updatedAt: saved?.updatedAt ?? 0,
       };

@@ -1,4 +1,4 @@
-import { type SqliteDb } from '../index';
+import type { SqliteDb } from '../index';
 
 export interface EncryptedSampleRow {
   id: number;
@@ -22,15 +22,9 @@ export class SamplesRepo {
     this.db
       .prepare(
         `INSERT INTO samples (ts, bundle_id, app_kind, text_enc, words)
-         VALUES (?, ?, ?, ?, ?)`
+         VALUES (?, ?, ?, ?, ?)`,
       )
-      .run(
-        entry.ts ?? Date.now(),
-        entry.bundleId,
-        entry.appKind,
-        entry.textEnc,
-        entry.words
-      );
+      .run(entry.ts ?? Date.now(), entry.bundleId, entry.appKind, entry.textEnc, entry.words);
   }
 
   listAll(limit = 500): EncryptedSampleRow[] {
@@ -39,7 +33,7 @@ export class SamplesRepo {
         `SELECT id, ts, bundle_id, app_kind, text_enc, words
          FROM samples
          ORDER BY ts DESC
-         LIMIT ?`
+         LIMIT ?`,
       )
       .all(limit) as Array<{
       id: number;

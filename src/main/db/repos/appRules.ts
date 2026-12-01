@@ -1,15 +1,7 @@
-import { type SqliteDb } from '../index';
+import type { SqliteDb } from '../index';
 
 export type AppRuleMode = 'auto' | 'on' | 'off' | 'chat_only' | 'agent_only';
-export type AppKind =
-  | 'mail'
-  | 'chat'
-  | 'doc'
-  | 'browser'
-  | 'terminal'
-  | 'code'
-  | 'notes'
-  | 'other';
+export type AppKind = 'mail' | 'chat' | 'doc' | 'browser' | 'terminal' | 'code' | 'notes' | 'other';
 
 export interface AppRule {
   bundleId: string;
@@ -36,7 +28,9 @@ export class AppRulesRepo {
 
   list(): AppRule[] {
     const rows = this.db
-      .prepare('SELECT bundle_id, name, mode, kind, record, updated_at FROM app_rules ORDER BY name ASC, bundle_id ASC')
+      .prepare(
+        'SELECT bundle_id, name, mode, kind, record, updated_at FROM app_rules ORDER BY name ASC, bundle_id ASC',
+      )
       .all() as Array<{
       bundle_id: string;
       name: string | null;
@@ -59,7 +53,9 @@ export class AppRulesRepo {
 
   get(bundleId: string): AppRule | null {
     const row = this.db
-      .prepare('SELECT bundle_id, name, mode, kind, record, updated_at FROM app_rules WHERE bundle_id = ?')
+      .prepare(
+        'SELECT bundle_id, name, mode, kind, record, updated_at FROM app_rules WHERE bundle_id = ?',
+      )
       .get(bundleId) as
       | {
           bundle_id: string;
@@ -93,7 +89,7 @@ export class AppRulesRepo {
            name = excluded.name,
            mode = excluded.mode,
            kind = excluded.kind,
-           updated_at = excluded.updated_at`
+           updated_at = excluded.updated_at`,
       )
       .run(bundleId, name ?? bundleId, safeMode, kind, record, Date.now());
   }

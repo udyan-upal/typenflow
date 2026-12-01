@@ -23,7 +23,7 @@ export class SnippetsRepo {
     this.db
       .prepare(
         `INSERT INTO snippets (trigger, body) VALUES (?, ?)
-         ON CONFLICT(trigger) DO UPDATE SET body = excluded.body`
+         ON CONFLICT(trigger) DO UPDATE SET body = excluded.body`,
       )
       .run(cleanTrigger, cleanBody);
     return this.list();

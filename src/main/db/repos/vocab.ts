@@ -20,7 +20,7 @@ export class VocabRepo {
         `SELECT term, kind, count, last_seen, pinned, blocked
          FROM vocab
          ORDER BY pinned DESC, blocked ASC, count DESC, last_seen DESC
-         LIMIT ?`
+         LIMIT ?`,
       )
       .all(limit) as Array<{
       term: string;
@@ -48,7 +48,7 @@ export class VocabRepo {
          FROM vocab
          WHERE blocked = 0 AND (pinned = 1 OR count >= 2)
          ORDER BY pinned DESC, count DESC, last_seen DESC
-         LIMIT ?`
+         LIMIT ?`,
       )
       .all(limit) as Array<{ term: string }>;
     return rows.map((r) => r.term);
@@ -62,7 +62,7 @@ export class VocabRepo {
        VALUES (?, ?, 1, ?, 0, 0)
        ON CONFLICT(term) DO UPDATE SET
          count = vocab.count + 1,
-         last_seen = excluded.last_seen`
+         last_seen = excluded.last_seen`,
     );
     runInTransaction(this.db, () => {
       for (const item of items) {
@@ -84,20 +84,24 @@ export class VocabRepo {
          ON CONFLICT(term) DO UPDATE SET
            pinned = 1,
            blocked = 0,
-           last_seen = excluded.last_seen`
+           last_seen = excluded.last_seen`,
       )
       .run(clean, kind, Date.now());
   }
 
   setPinned(term: string, pinned: boolean): void {
     this.db
-      .prepare('UPDATE vocab SET pinned = ?, blocked = CASE WHEN ? = 1 THEN 0 ELSE blocked END WHERE term = ?')
+      .prepare(
+        'UPDATE vocab SET pinned = ?, blocked = CASE WHEN ? = 1 THEN 0 ELSE blocked END WHERE term = ?',
+      )
       .run(pinned ? 1 : 0, pinned ? 1 : 0, term);
   }
 
   setBlocked(term: string, blocked: boolean): void {
     this.db
-      .prepare('UPDATE vocab SET blocked = ?, pinned = CASE WHEN ? = 1 THEN 0 ELSE pinned END WHERE term = ?')
+      .prepare(
+        'UPDATE vocab SET blocked = ?, pinned = CASE WHEN ? = 1 THEN 0 ELSE pinned END WHERE term = ?',
+      )
       .run(blocked ? 1 : 0, blocked ? 1 : 0, term);
   }
 

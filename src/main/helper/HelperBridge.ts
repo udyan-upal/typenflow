@@ -1,12 +1,8 @@
-import { ChildProcess, spawn } from 'node:child_process';
+import { type ChildProcess, spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import readline from 'node:readline';
-import type {
-  FoundationModelsAvailability,
-  HelperCommand,
-  HelperMessage,
-} from './types';
+import type { FoundationModelsAvailability, HelperCommand, HelperMessage } from './types';
 
 export interface HelperStatus {
   running: boolean;
@@ -73,14 +69,16 @@ export class HelperBridge extends EventEmitter {
 
       if (!this.stopping && this.restarts < 3) {
         this.restarts += 1;
-        console.warn(`[HelperBridge] Helper exited (code=${code}, signal=${signal}); restarting (${this.restarts}/3)...`);
+        console.warn(
+          `[HelperBridge] Helper exited (code=${code}, signal=${signal}); restarting (${this.restarts}/3)...`,
+        );
         setTimeout(() => this.start(), 500 * this.restarts);
       }
     });
   }
 
   send(cmd: HelperCommand): void {
-    if (!this.proc || !this.proc.stdin || this.proc.stdin.destroyed) return;
+    if (!this.proc?.stdin || this.proc.stdin.destroyed) return;
     this.proc.stdin.write(`${JSON.stringify(cmd)}\n`);
   }
 

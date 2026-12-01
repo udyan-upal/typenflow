@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import type React from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AppRule,
   AppRuleMode,
@@ -74,7 +75,15 @@ const TABS: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
     id: 'onboarding',
     label: 'Setup',
     icon: (
-      <svg className="h-[15px] w-[15px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg
+        className="h-[15px] w-[15px] shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <path d="M20.5 9.2A9 9 0 1 1 15.4 3.7" />
         <path d="M8.5 12.2l2.4 2.4L20 5.5" />
       </svg>
@@ -84,7 +93,15 @@ const TABS: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
     id: 'general',
     label: 'General',
     icon: (
-      <svg className="h-[15px] w-[15px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg
+        className="h-[15px] w-[15px] shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <circle cx="12" cy="12" r="3" />
         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
       </svg>
@@ -94,7 +111,15 @@ const TABS: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
     id: 'apps',
     label: 'Apps',
     icon: (
-      <svg className="h-[15px] w-[15px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg
+        className="h-[15px] w-[15px] shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <rect x="3" y="3" width="7" height="7" rx="1.5" />
         <rect x="14" y="3" width="7" height="7" rx="1.5" />
         <rect x="3" y="14" width="7" height="7" rx="1.5" />
@@ -106,7 +131,15 @@ const TABS: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
     id: 'personalization',
     label: 'Personalization',
     icon: (
-      <svg className="h-[15px] w-[15px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg
+        className="h-[15px] w-[15px] shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <path d="M12 20h9" />
         <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
       </svg>
@@ -116,7 +149,15 @@ const TABS: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
     id: 'snippets',
     label: 'Snippets',
     icon: (
-      <svg className="h-[15px] w-[15px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg
+        className="h-[15px] w-[15px] shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <polyline points="16 18 22 12 16 6" />
         <polyline points="8 6 2 12 8 18" />
       </svg>
@@ -126,7 +167,15 @@ const TABS: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
     id: 'battery',
     label: 'Battery',
     icon: (
-      <svg className="h-[15px] w-[15px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg
+        className="h-[15px] w-[15px] shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <rect x="2" y="7" width="16" height="10" rx="2" />
         <line x1="22" y1="11" x2="22" y2="13" />
       </svg>
@@ -136,7 +185,15 @@ const TABS: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
     id: 'shortcuts',
     label: 'Shortcuts',
     icon: (
-      <svg className="h-[15px] w-[15px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg
+        className="h-[15px] w-[15px] shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <rect x="2" y="5" width="20" height="14" rx="2.5" />
         <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8" />
       </svg>
@@ -146,7 +203,15 @@ const TABS: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
     id: 'stats',
     label: 'Stats',
     icon: (
-      <svg className="h-[15px] w-[15px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg
+        className="h-[15px] w-[15px] shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <path d="M4 20V10" />
         <path d="M10 20V4" />
         <path d="M16 20v-7" />
@@ -158,7 +223,15 @@ const TABS: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
     id: 'diagnostics',
     label: 'Diagnostics',
     icon: (
-      <svg className="h-[15px] w-[15px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg
+        className="h-[15px] w-[15px] shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <path d="M3 12h4l3-7 4 14 3-7h4" />
       </svg>
     ),
@@ -168,14 +241,41 @@ const TABS: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
 function BrandLogo({ size = 22 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 38 38" fill="none" aria-hidden="true">
-      <rect x="0.5" y="0.5" width="37" height="37" rx="9" fill="#FAF9F6" stroke="rgba(24,23,21,0.14)" strokeWidth="1" />
+      <rect
+        x="0.5"
+        y="0.5"
+        width="37"
+        height="37"
+        rx="9"
+        fill="#FAF9F6"
+        stroke="rgba(24,23,21,0.14)"
+        strokeWidth="1"
+      />
       <circle cx="6.2" cy="19" r="1.6" fill="#18181B" opacity="0.26" />
       <circle cx="11.2" cy="19" r="1.7" fill="#18181B" opacity="0.58" />
       <path d="M15.2 19H21.2" stroke="#18181B" strokeWidth="2.5" strokeLinecap="round" />
-      <path d="M17.4 14.8L21.6 19L17.4 23.2" stroke="#18181B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M17.4 14.8L21.6 19L17.4 23.2"
+        stroke="#18181B"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
       <rect x="26" y="10.8" width="4.8" height="10.6" rx="2.4" fill="#B8865B" />
-      <path d="M24.2 19.3C24.2 21.8 26.1 23.6 28.4 23.6C30.7 23.6 32.6 21.8 32.6 19.3" stroke="#18181B" strokeWidth="1.7" strokeLinecap="round" opacity="0.85" />
-      <path d="M28.4 23.6V27" stroke="#18181B" strokeWidth="1.7" strokeLinecap="round" opacity="0.85" />
+      <path
+        d="M24.2 19.3C24.2 21.8 26.1 23.6 28.4 23.6C30.7 23.6 32.6 21.8 32.6 19.3"
+        stroke="#18181B"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        opacity="0.85"
+      />
+      <path
+        d="M28.4 23.6V27"
+        stroke="#18181B"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        opacity="0.85"
+      />
     </svg>
   );
 }
@@ -218,7 +318,7 @@ export default function App() {
   const [copied, setCopied] = useState(false);
   const [effectiveTheme, setEffectiveTheme] = useState<'light' | 'dark'>('light');
 
-  const loadAll = async () => {
+  const loadAll = useCallback(async () => {
     const [s, st, ap, stat, pers, snips, batt] = await Promise.all([
       window.typenflow.getSettings(),
       window.typenflow.getStatus(),
@@ -235,7 +335,7 @@ export default function App() {
     setPersonal(pers);
     setSnippets(snips);
     setOnBattery(batt.onBattery);
-  };
+  }, []);
 
   useEffect(() => {
     void loadAll();
@@ -255,7 +355,7 @@ export default function App() {
       offBatt();
       offNav();
     };
-  }, []);
+  }, [loadAll]);
 
   useEffect(() => {
     const mode = settings?.theme ?? 'system';
@@ -293,7 +393,7 @@ export default function App() {
     const q = appQuery.trim().toLowerCase();
     if (!q) return apps;
     return apps.filter(
-      (a) => a.name.toLowerCase().includes(q) || a.bundleId.toLowerCase().includes(q)
+      (a) => a.name.toLowerCase().includes(q) || a.bundleId.toLowerCase().includes(q),
     );
   }, [apps, appQuery]);
 
@@ -320,7 +420,10 @@ export default function App() {
 
   if (!settings.onboardingDone && tab === 'onboarding') {
     return (
-      <div className="flex h-screen flex-col select-none" style={{ background: 'var(--window-bg)' }}>
+      <div
+        className="flex h-screen flex-col select-none"
+        style={{ background: 'var(--window-bg)' }}
+      >
         <header className="titlebar-drag flex h-12 shrink-0 items-center justify-center gap-2">
           <BrandLogo size={20} />
           <span className="text-[13px] font-semibold tracking-tight">Typenflow Setup</span>
@@ -359,6 +462,7 @@ export default function App() {
                 return (
                   <li key={t.id}>
                     <button
+                      type="button"
                       onClick={() => setTab(t.id)}
                       className="flex w-full items-center gap-2.5 rounded-[9px] px-3 py-2 text-left text-[13px] transition-all duration-150"
                       style={{
@@ -392,7 +496,15 @@ export default function App() {
                   id: 'light',
                   label: 'Light',
                   icon: (
-                    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg
+                      className="h-3.5 w-3.5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
                       <circle cx="12" cy="12" r="4" />
                       <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
                     </svg>
@@ -402,7 +514,15 @@ export default function App() {
                   id: 'dark',
                   label: 'Dark',
                   icon: (
-                    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg
+                      className="h-3.5 w-3.5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
                       <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
                     </svg>
                   ),
@@ -411,7 +531,15 @@ export default function App() {
                   id: 'system',
                   label: 'Auto',
                   icon: (
-                    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg
+                      className="h-3.5 w-3.5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
                       <rect x="2" y="3" width="20" height="14" rx="2" />
                       <path d="M8 21h8M12 17v4" />
                     </svg>
@@ -646,9 +774,7 @@ export default function App() {
                     <div className="truncate">
                       <span>Thanks for sending over the</span>
                       <span className="tf-caret" />
-                      <span style={{ color: activeGhostPreview }}>
-                        {' '}updated report today
-                      </span>
+                      <span style={{ color: activeGhostPreview }}> updated report today</span>
                     </div>
                     <kbd className="tf-kbd ml-3 shrink-0 !px-1.5 !py-0.5 !text-[10px]">Tab</kbd>
                   </div>
@@ -714,7 +840,10 @@ export default function App() {
 
               <Card>
                 {filteredApps.length === 0 ? (
-                  <div className="px-5 py-8 text-center text-xs" style={{ color: 'var(--text-tertiary)' }}>
+                  <div
+                    className="px-5 py-8 text-center text-xs"
+                    style={{ color: 'var(--text-tertiary)' }}
+                  >
                     No matching installed apps.
                   </div>
                 ) : (
@@ -733,7 +862,7 @@ export default function App() {
                           const next = await window.typenflow.setAppMode(
                             rule.bundleId,
                             e.target.value as AppRuleMode,
-                            rule.name
+                            rule.name,
                           );
                           setApps(next);
                         }}
@@ -789,7 +918,15 @@ export default function App() {
                       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px]"
                       style={{ background: 'var(--accent-soft)', color: 'var(--accent-text)' }}
                     >
-                      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <svg
+                        className="h-4 w-4"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
                         <rect x="3" y="4.5" width="18" height="12.5" rx="2.5" />
                         <path d="M9 20.5h6M12 17v3.5" />
                       </svg>
@@ -881,8 +1018,12 @@ export default function App() {
                 </form>
 
                 {personal.vocab.length === 0 ? (
-                  <div className="px-5 py-7 text-center text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                    No vocabulary terms yet. Add terms manually or turn on &ldquo;Learn from my writing&rdquo;.
+                  <div
+                    className="px-5 py-7 text-center text-xs"
+                    style={{ color: 'var(--text-tertiary)' }}
+                  >
+                    No vocabulary terms yet. Add terms manually or turn on &ldquo;Learn from my
+                    writing&rdquo;.
                   </div>
                 ) : (
                   <div className="max-h-60 overflow-y-auto">
@@ -917,7 +1058,9 @@ export default function App() {
                             }}
                             className="rounded-md px-2 py-1 text-[11px] font-medium transition"
                             style={{
-                              background: item.pinned ? 'var(--accent-soft)' : 'var(--surface-subtle)',
+                              background: item.pinned
+                                ? 'var(--accent-soft)'
+                                : 'var(--surface-subtle)',
                               color: item.pinned ? 'var(--accent-text)' : 'var(--text-secondary)',
                             }}
                           >
@@ -928,7 +1071,7 @@ export default function App() {
                             onClick={async () => {
                               const next = await window.typenflow.blockVocab(
                                 item.term,
-                                !item.blocked
+                                !item.blocked,
                               );
                               setPersonal((p) => ({ ...p, vocab: next }));
                             }}
@@ -965,7 +1108,9 @@ export default function App() {
               <Card>
                 <Row
                   title="Export learned data"
-                  description={exportMsg || 'Save your decrypted vocabulary and writing samples as JSON.'}
+                  description={
+                    exportMsg || 'Save your decrypted vocabulary and writing samples as JSON.'
+                  }
                 >
                   <SecondaryButton
                     onClick={async () => {
@@ -985,7 +1130,9 @@ export default function App() {
                 >
                   {confirmWipe ? (
                     <div className="flex items-center gap-2">
-                      <SecondaryButton onClick={() => setConfirmWipe(false)}>Cancel</SecondaryButton>
+                      <SecondaryButton onClick={() => setConfirmWipe(false)}>
+                        Cancel
+                      </SecondaryButton>
                       <button
                         type="button"
                         onClick={async () => {
@@ -1100,17 +1247,16 @@ export default function App() {
               <SectionLabel>Saved Snippets ({snippets.length})</SectionLabel>
               <Card>
                 {snippets.length === 0 ? (
-                  <div className="px-5 py-8 text-center text-xs" style={{ color: 'var(--text-tertiary)' }}>
+                  <div
+                    className="px-5 py-8 text-center text-xs"
+                    style={{ color: 'var(--text-tertiary)' }}
+                  >
                     No snippets yet. Add a trigger like <kbd className="tf-kbd">;sig</kbd> or{' '}
                     <kbd className="tf-kbd">/cal</kbd> above.
                   </div>
                 ) : (
                   snippets.map((snip) => (
-                    <Row
-                      key={snip.trigger}
-                      title={snip.trigger}
-                      description={snip.body}
-                    >
+                    <Row key={snip.trigger} title={snip.trigger} description={snip.body}>
                       <div className="flex items-center gap-2">
                         <SecondaryButton
                           onClick={() => {
@@ -1317,11 +1463,7 @@ function ToggleRow({
         </div>
       </div>
       <span className="tf-switch">
-        <input
-          type="checkbox"
-          checked={checked}
-          onChange={(e) => onChange(e.target.checked)}
-        />
+        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
         <span className="tf-switch-track" />
         <span className="tf-switch-knob" />
       </span>
@@ -1329,13 +1471,7 @@ function ToggleRow({
   );
 }
 
-function PrimaryButton({
-  onClick,
-  children,
-}: {
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
+function PrimaryButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
   // type="submit" so it also submits the Add Term / Save Snippet forms it sits in.
   return (
     <button type="submit" onClick={onClick} className="tf-btn-primary">
@@ -1376,7 +1512,16 @@ function QuietButton({
 
 function ExternalIcon() {
   return (
-    <svg className="h-[11px] w-[11px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      className="h-[11px] w-[11px]"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d="M8 16L16 8M9.5 8H16v6.5" />
     </svg>
   );
@@ -1387,7 +1532,15 @@ function ExternalIcon() {
    ============================================================================ */
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const DAY_NAMES_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const DAY_NAMES_LONG = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+];
 /** Average typing speed used to turn saved words into saved time. */
 const TYPING_WPM = 50;
 const WORDS_PER_PAGE = 250;
@@ -1416,7 +1569,8 @@ function formatSavedTime(words: number): string {
 function acceptanceLabel(shown: number, accepted: number): { big: string; small: string } {
   if (shown === 0) return { big: '—', small: 'no suggestions\nyet today' };
   const rate = Math.round((accepted / shown) * 100);
-  if (rate > 0 && rate <= 50) return { big: `1 in ${Math.round(100 / rate)}`, small: 'suggestions\naccepted' };
+  if (rate > 0 && rate <= 50)
+    return { big: `1 in ${Math.round(100 / rate)}`, small: 'suggestions\naccepted' };
   return { big: `${rate}%`, small: 'suggestions\naccepted' };
 }
 
@@ -1460,7 +1614,17 @@ function StatsView({ stats }: { stats: StatsSummary }) {
               border: '1px solid var(--border)',
             }}
           >
-            <svg className="h-[13px] w-[13px]" style={{ color: 'var(--accent)' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg
+              className="h-[13px] w-[13px]"
+              style={{ color: 'var(--accent)' }}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
               <circle cx="12" cy="12" r="9" />
               <path d="M12 7v5l3 2" />
             </svg>
@@ -1478,7 +1642,14 @@ function StatsView({ stats }: { stats: StatsSummary }) {
           title={`Acceptance today: ${Math.round(ringPct)}%`}
         >
           <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden="true">
-            <circle cx="60" cy="60" r="50" fill="none" strokeWidth="9" style={{ stroke: 'var(--surface-subtle)' }} />
+            <circle
+              cx="60"
+              cy="60"
+              r="50"
+              fill="none"
+              strokeWidth="9"
+              style={{ stroke: 'var(--surface-subtle)' }}
+            />
             {ringPct > 0 && (
               <circle
                 cx="60"
@@ -1515,7 +1686,10 @@ function StatsView({ stats }: { stats: StatsSummary }) {
               <b className="font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
                 {stats.last7Days.wordsSaved.toLocaleString()}
               </b>{' '}
-              words <span className="mx-1" style={{ color: 'var(--text-tertiary)' }}>·</span>{' '}
+              words{' '}
+              <span className="mx-1" style={{ color: 'var(--text-tertiary)' }}>
+                ·
+              </span>{' '}
               {stats.last7Days.acceptanceRate}% accepted
             </div>
           </div>
@@ -1537,7 +1711,11 @@ function StatsView({ stats }: { stats: StatsSummary }) {
           label="All time"
           value={stats.allTime.wordsSaved.toLocaleString()}
           unit="words"
-          note={pages >= 1 ? `≈ ${Math.round(pages).toLocaleString()} pages of text` : 'less than a page so far'}
+          note={
+            pages >= 1
+              ? `≈ ${Math.round(pages).toLocaleString()} pages of text`
+              : 'less than a page so far'
+          }
         />
         <StatTile
           label="Keystrokes skipped"
@@ -1548,7 +1726,9 @@ function StatsView({ stats }: { stats: StatsSummary }) {
           label="Response"
           value={stats.latency.sampleCount ? String(stats.latency.p50Ms) : '—'}
           unit={stats.latency.sampleCount ? 'ms' : undefined}
-          note={stats.latency.sampleCount ? `typical · p95 ${stats.latency.p95Ms} ms` : 'no samples yet'}
+          note={
+            stats.latency.sampleCount ? `typical · p95 ${stats.latency.p95Ms} ms` : 'no samples yet'
+          }
         />
       </div>
     </>
@@ -1556,7 +1736,7 @@ function StatsView({ stats }: { stats: StatsSummary }) {
 }
 
 function WeekChart({ week }: { week: Array<{ date: Date; words: number }> }) {
-  const hostRef = React.useRef<HTMLDivElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
 
@@ -1613,14 +1793,34 @@ function WeekChart({ week }: { week: Array<{ date: Date; words: number }> }) {
           </defs>
           {[0, yMax / 2, yMax].map((v) => (
             <g key={v}>
-              <line x1={padL} x2={width - padR} y1={y(v)} y2={y(v)} strokeWidth={1} style={{ stroke: 'var(--border)' }} />
-              <text x={padL - 8} y={y(v) + 3.5} textAnchor="end" fontSize={10} style={{ fill: 'var(--text-tertiary)' }}>
+              <line
+                x1={padL}
+                x2={width - padR}
+                y1={y(v)}
+                y2={y(v)}
+                strokeWidth={1}
+                style={{ stroke: 'var(--border)' }}
+              />
+              <text
+                x={padL - 8}
+                y={y(v) + 3.5}
+                textAnchor="end"
+                fontSize={10}
+                style={{ fill: 'var(--text-tertiary)' }}
+              >
                 {v.toLocaleString()}
               </text>
             </g>
           ))}
           <path d={area} fill="url(#tf-week-fill)" />
-          <path d={line} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ stroke: 'var(--accent)' }} />
+          <path
+            d={line}
+            fill="none"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            style={{ stroke: 'var(--accent)' }}
+          />
           {week.map((d, i) => (
             <text
               key={i}
@@ -1646,7 +1846,14 @@ function WeekChart({ week }: { week: Array<{ date: Date; words: number }> }) {
             />
           )}
           {[last, ...(hover !== null && hover !== last ? [hover] : [])].map((i) => (
-            <circle key={i} cx={pts[i][0]} cy={pts[i][1]} r={4.5} strokeWidth={2} style={{ fill: 'var(--accent)', stroke: 'var(--surface)' }} />
+            <circle
+              key={i}
+              cx={pts[i][0]}
+              cy={pts[i][1]}
+              r={4.5}
+              strokeWidth={2}
+              style={{ fill: 'var(--accent)', stroke: 'var(--surface)' }}
+            />
           ))}
           {week.map((_, i) => (
             <rect
@@ -1688,10 +1895,16 @@ function StatTile({
       <div className="text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
         {label}
       </div>
-      <div className="mt-2 text-[22px] font-semibold tabular-nums" style={{ letterSpacing: '-0.025em' }}>
+      <div
+        className="mt-2 text-[22px] font-semibold tabular-nums"
+        style={{ letterSpacing: '-0.025em' }}
+      >
         {value}
         {unit && (
-          <small className="ml-1 text-xs font-medium" style={{ color: 'var(--text-tertiary)', letterSpacing: 0 }}>
+          <small
+            className="ml-1 text-xs font-medium"
+            style={{ color: 'var(--text-tertiary)', letterSpacing: 0 }}
+          >
             {unit}
           </small>
         )}
@@ -1762,13 +1975,31 @@ function DiagnosticsView({
           }
         >
           {first ? (
-            <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg
+              className="h-[18px] w-[18px]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
               <circle cx="12" cy="12" r="9" />
               <path d="M12 7.5v5" />
               <path d="M12 16h.01" />
             </svg>
           ) : (
-            <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg
+              className="h-[18px] w-[18px]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
               <path d="M5 12.5l4.5 4.5L19 7.5" />
             </svg>
           )}
@@ -1829,7 +2060,7 @@ function DiagnosticsView({
         <div className="tf-kv">
           <span style={{ color: 'var(--text-secondary)' }}>On-device model</span>
           <span className={`tf-status ${status.fm === 'available' ? 'ok' : 'off'}`}>
-            {status.fm === 'available' ? 'Available' : FM_LABEL[status.fm] ?? status.fm}
+            {status.fm === 'available' ? 'Available' : (FM_LABEL[status.fm] ?? status.fm)}
           </span>
         </div>
         <div className="tf-kv">
@@ -1848,23 +2079,46 @@ function DiagnosticsView({
       <Card>
         <div className="grid grid-cols-3">
           {[
-            ['Typical response', latency?.sampleCount ? String(latency.p50Ms) : '—', latency?.sampleCount ? 'ms' : '', 'p50'],
-            ['Slowest 5%', latency?.sampleCount ? String(latency.p95Ms) : '—', latency?.sampleCount ? 'ms' : '', 'p95'],
+            [
+              'Typical response',
+              latency?.sampleCount ? String(latency.p50Ms) : '—',
+              latency?.sampleCount ? 'ms' : '',
+              'p50',
+            ],
+            [
+              'Slowest 5%',
+              latency?.sampleCount ? String(latency.p95Ms) : '—',
+              latency?.sampleCount ? 'ms' : '',
+              'p95',
+            ],
             ['Suggestions measured', (latency?.sampleCount ?? 0).toLocaleString(), '', 'samples'],
           ].map(([label, value, unit, note], i) => (
-            <div key={label} className="px-5 py-4" style={i ? { borderLeft: '1px solid var(--border)' } : undefined}>
+            <div
+              key={label}
+              className="px-5 py-4"
+              style={i ? { borderLeft: '1px solid var(--border)' } : undefined}
+            >
               <div className="text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
                 {label}
               </div>
-              <div className="mt-1.5 text-[22px] font-semibold tabular-nums" style={{ letterSpacing: '-0.02em' }}>
+              <div
+                className="mt-1.5 text-[22px] font-semibold tabular-nums"
+                style={{ letterSpacing: '-0.02em' }}
+              >
                 {value}
                 {unit && (
-                  <small className="ml-[3px] text-xs font-medium" style={{ color: 'var(--text-tertiary)', letterSpacing: 0 }}>
+                  <small
+                    className="ml-[3px] text-xs font-medium"
+                    style={{ color: 'var(--text-tertiary)', letterSpacing: 0 }}
+                  >
                     {unit}
                   </small>
                 )}
               </div>
-              <div className="mt-0.5 text-[10.5px]" style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-tertiary)' }}>
+              <div
+                className="mt-0.5 text-[10.5px]"
+                style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-tertiary)' }}
+              >
                 {note}
               </div>
             </div>
@@ -1882,7 +2136,10 @@ function DiagnosticsView({
         ].map(([label, value, mono]) => (
           <div key={String(label)} className="tf-kv">
             <span style={{ color: 'var(--text-secondary)' }}>{label}</span>
-            <span className={mono ? 'select-text text-xs' : ''} style={mono ? { fontFamily: 'var(--font-mono)' } : undefined}>
+            <span
+              className={mono ? 'select-text text-xs' : ''}
+              style={mono ? { fontFamily: 'var(--font-mono)' } : undefined}
+            >
               {value}
             </span>
           </div>
@@ -1892,11 +2149,24 @@ function DiagnosticsView({
       {/* Raw report: for support only */}
       <details className="tf-raw tf-card mt-6">
         <summary className="flex items-center gap-2.5 px-5 py-[13px] text-[13px] font-medium">
-          <svg className="tf-chev h-3 w-3" style={{ color: 'var(--text-tertiary)' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg
+            className="tf-chev h-3 w-3"
+            style={{ color: 'var(--text-tertiary)' }}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
             <path d="M9 6l6 6-6 6" />
           </svg>
           Raw report
-          <span className="ml-auto text-[11.5px] font-normal" style={{ color: 'var(--text-tertiary)' }}>
+          <span
+            className="ml-auto text-[11.5px] font-normal"
+            style={{ color: 'var(--text-tertiary)' }}
+          >
             JSON for bug reports
           </span>
         </summary>

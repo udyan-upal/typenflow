@@ -94,7 +94,7 @@ export class EventsRepo {
       this.db
         .prepare(
           `INSERT INTO events (ts, bundle_id, engine, type, words, chars, latency_ms)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(ts, entry.bundleId, entry.engine, entry.type, words, chars, latency);
 
@@ -111,7 +111,7 @@ export class EventsRepo {
                WHEN excluded.avg_latency IS NULL THEN daily_stats.avg_latency
                WHEN daily_stats.avg_latency IS NULL THEN excluded.avg_latency
                ELSE (daily_stats.avg_latency * 0.85) + (excluded.avg_latency * 0.15)
-             END`
+             END`,
         )
         .run(day, isShown, isAccepted, words, chars, latency);
     });
@@ -122,7 +122,9 @@ export class EventsRepo {
     const sevenDaysAgo = dayKey(Date.now() - 6 * 24 * 60 * 60 * 1000);
 
     const todayRow = this.db
-      .prepare('SELECT shown, accepted, words_saved, chars_saved, avg_latency FROM daily_stats WHERE day = ?')
+      .prepare(
+        'SELECT shown, accepted, words_saved, chars_saved, avg_latency FROM daily_stats WHERE day = ?',
+      )
       .get(today) as
       | {
           shown: number;
@@ -138,7 +140,7 @@ export class EventsRepo {
         `SELECT day, shown, accepted, words_saved, chars_saved, avg_latency
          FROM daily_stats
          WHERE day >= ?
-         ORDER BY day ASC`
+         ORDER BY day ASC`,
       )
       .all(sevenDaysAgo) as Array<{
       day: string;
@@ -161,7 +163,7 @@ export class EventsRepo {
            COALESCE(SUM(accepted), 0) AS accepted,
            COALESCE(SUM(words_saved), 0) AS words_saved,
            COALESCE(SUM(chars_saved), 0) AS chars_saved
-         FROM daily_stats`
+         FROM daily_stats`,
       )
       .get() as {
       shown: number;
@@ -176,7 +178,7 @@ export class EventsRepo {
          FROM events
          WHERE latency_ms IS NOT NULL AND latency_ms > 0
          ORDER BY ts DESC
-         LIMIT 500`
+         LIMIT 500`,
       )
       .all() as Array<{ latency_ms: number }>;
 

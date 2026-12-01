@@ -25,50 +25,58 @@ function makeCtx(overrides: Partial<HelperContext> = {}): HelperContext {
 
 describe('shouldSuggest gates', () => {
   it('passes for normal editable field with text before caret', () => {
-    const res = shouldSuggest(makeCtx(), DEFAULT_SETTINGS, { allowed: true, kind: 'notes', recordAllowed: true });
+    const res = shouldSuggest(makeCtx(), DEFAULT_SETTINGS, {
+      allowed: true,
+      kind: 'notes',
+      recordAllowed: true,
+    });
     expect(res.pass).toBe(true);
   });
 
   it('blocks secure fields', () => {
-    const res = shouldSuggest(
-      makeCtx({ role: 'AXSecureTextField' }),
-      DEFAULT_SETTINGS,
-      { allowed: true, kind: 'notes', recordAllowed: true }
-    );
+    const res = shouldSuggest(makeCtx({ role: 'AXSecureTextField' }), DEFAULT_SETTINGS, {
+      allowed: true,
+      kind: 'notes',
+      recordAllowed: true,
+    });
     expect(res.pass).toBe(false);
   });
 
   it('blocks when text exists after caret on the same line', () => {
-    const res = shouldSuggest(
-      makeCtx({ after: ' rest of line' }),
-      DEFAULT_SETTINGS,
-      { allowed: true, kind: 'notes', recordAllowed: true }
-    );
+    const res = shouldSuggest(makeCtx({ after: ' rest of line' }), DEFAULT_SETTINGS, {
+      allowed: true,
+      kind: 'notes',
+      recordAllowed: true,
+    });
     expect(res.pass).toBe(false);
   });
 
   it('allows when text after caret is on the next line', () => {
-    const res = shouldSuggest(
-      makeCtx({ after: '\nnext line' }),
-      DEFAULT_SETTINGS,
-      { allowed: true, kind: 'notes', recordAllowed: true }
-    );
+    const res = shouldSuggest(makeCtx({ after: '\nnext line' }), DEFAULT_SETTINGS, {
+      allowed: true,
+      kind: 'notes',
+      recordAllowed: true,
+    });
     expect(res.pass).toBe(true);
   });
 
   it('blocks right after sentence punctuation without trailing space', () => {
-    const res = shouldSuggest(
-      makeCtx({ before: 'Sounds good.' }),
-      DEFAULT_SETTINGS,
-      { allowed: true, kind: 'notes', recordAllowed: true }
-    );
+    const res = shouldSuggest(makeCtx({ before: 'Sounds good.' }), DEFAULT_SETTINGS, {
+      allowed: true,
+      kind: 'notes',
+      recordAllowed: true,
+    });
     expect(res.pass).toBe(false);
   });
 });
 
 describe('postProcessSuggestion', () => {
   it('strips quotes, newlines, and prefix echoes', () => {
-    const out = postProcessSuggestion('"the updated deck\nsecond line"', 'Thanks for the', 'medium');
+    const out = postProcessSuggestion(
+      '"the updated deck\nsecond line"',
+      'Thanks for the',
+      'medium',
+    );
     expect(out).toBe(' updated deck');
   });
 
@@ -89,7 +97,7 @@ describe('postProcessSuggestion', () => {
 
   it('capitalizes first letter after a full stop, exclamation, or question mark', () => {
     expect(postProcessSuggestion('it helps us grow', 'Used with purpose. ', 'medium')).toBe(
-      'It helps us grow'
+      'It helps us grow',
     );
     expect(postProcessSuggestion('great idea', 'Really? ', 'short')).toBe('Great idea');
     expect(postProcessSuggestion('let us ship it', 'Done! ', 'medium')).toBe('Let us ship it');
@@ -105,13 +113,13 @@ describe('postProcessSuggestion', () => {
 
   it('preserves smart leading space after a completed word without breaking mid-word suffixes', () => {
     expect(
-      postProcessSuggestion(' of the entire display', 'reaches the top of the screen', 'medium')
+      postProcessSuggestion(' of the entire display', 'reaches the top of the screen', 'medium'),
     ).toBe(' of the entire display');
     expect(
-      postProcessSuggestion('of the entire display', 'reaches the top of the screen', 'medium')
+      postProcessSuggestion('of the entire display', 'reaches the top of the screen', 'medium'),
     ).toBe(' of the entire display');
     expect(postProcessSuggestion('ing over the slides', 'Thanks for send', 'medium')).toBe(
-      'ing over the slides'
+      'ing over the slides',
     );
   });
 

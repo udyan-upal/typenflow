@@ -1,19 +1,11 @@
-import {
-  app,
-  BrowserWindow,
-  Menu,
-  Tray,
-  nativeImage,
-  nativeTheme,
-  screen,
-} from 'electron';
+import { app, BrowserWindow, Menu, Tray, nativeImage, nativeTheme, screen } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { openDatabase } from './db';
 import { AppRulesRepo } from './db/repos/appRules';
 import { EventsRepo } from './db/repos/events';
 import { SamplesRepo } from './db/repos/samples';
-import { AppSettings, SettingsRepo } from './db/repos/settings';
+import { type AppSettings, SettingsRepo } from './db/repos/settings';
 import { SnippetsRepo } from './db/repos/snippets';
 import { VocabRepo } from './db/repos/vocab';
 import { AppleEngine } from './engines/AppleEngine';
@@ -24,7 +16,7 @@ import { SampleCrypto } from './personal/crypto';
 import { WritingRecorder } from './personal/Recorder';
 import { BatteryMonitor } from './power/Battery';
 import { AppRulesService } from './rules/AppRules';
-import { OverlayRenderPayload, SuggestionEngine } from './suggest/SuggestionEngine';
+import { type OverlayRenderPayload, SuggestionEngine } from './suggest/SuggestionEngine';
 
 let tray: Tray | null = null;
 let overlayWin: BrowserWindow | null = null;
@@ -120,14 +112,11 @@ function renderOverlay(payload: OverlayRenderPayload): void {
     winHeight = h;
     x = Math.max(
       workArea.x + 12,
-      Math.min(Math.round(caret.x), workArea.x + workArea.width - winWidth - 12)
+      Math.min(Math.round(caret.x), workArea.x + workArea.width - winWidth - 12),
     );
     const belowY = Math.round(caret.y + caret.h + 4);
     const aboveY = Math.round(caret.y - winHeight - 4);
-    y =
-      belowY + winHeight <= workArea.y + workArea.height
-        ? belowY
-        : Math.max(workArea.y, aboveY);
+    y = belowY + winHeight <= workArea.y + workArea.height ? belowY : Math.max(workArea.y, aboveY);
   };
 
   if (mode === 'emoji') {
@@ -148,12 +137,7 @@ function renderOverlay(payload: OverlayRenderPayload): void {
       const screenSpaceRight = workArea.x + workArea.width - caret.x - 12;
       let availableRight = screenSpaceRight;
 
-      if (
-        field &&
-        field.w > 40 &&
-        caret.x >= field.x - 4 &&
-        caret.x <= field.x + field.w + 4
-      ) {
+      if (field && field.w > 40 && caret.x >= field.x - 4 && caret.x <= field.x + field.w + 4) {
         const fieldSpaceRight = field.x + field.w - caret.x - 10;
         availableRight = Math.min(screenSpaceRight, fieldSpaceRight);
       }
@@ -186,7 +170,7 @@ function renderOverlay(payload: OverlayRenderPayload): void {
           const leftAnchor = field && field.w > 20 ? Math.round(field.x) : Math.round(caret.x);
           x = Math.max(
             workArea.x + 12,
-            Math.min(leftAnchor, workArea.x + workArea.width - winWidth - 12)
+            Math.min(leftAnchor, workArea.x + workArea.width - winWidth - 12),
           );
         } else {
           const rightAnchor =
@@ -195,7 +179,7 @@ function renderOverlay(payload: OverlayRenderPayload): void {
               : Math.round(caret.x);
           x = Math.max(
             workArea.x + 12,
-            Math.min(rightAnchor - winWidth, workArea.x + workArea.width - winWidth - 12)
+            Math.min(rightAnchor - winWidth, workArea.x + workArea.width - winWidth - 12),
           );
         }
         y =
@@ -305,7 +289,7 @@ app.whenReady().then(async () => {
       snippetsRepo,
       recorder,
       isOnBattery: () => battery.isOnBattery(),
-    }
+    },
   );
 
   const updateTray = () => {
@@ -314,9 +298,7 @@ app.whenReady().then(async () => {
     const stats = eventsRepo.getSummary();
     const activeApp = helper.status.activeApp;
     const engineLabel =
-      settings.engine === 'apple'
-        ? `Apple Model (${helper.status.fm})`
-        : 'Gemma 4 E2B (MLX)';
+      settings.engine === 'apple' ? `Apple Model (${helper.status.fm})` : 'Gemma 4 E2B (MLX)';
     const batteryNote =
       battery.isOnBattery() && settings.battery.onRequestOnly ? ' · Battery (⌥Tab)' : '';
 
@@ -350,11 +332,14 @@ app.whenReady().then(async () => {
           settingsRepo.set('enabled', false);
           suggestionEngine.dismiss('none');
           if (pauseTimer) clearTimeout(pauseTimer);
-          pauseTimer = setTimeout(() => {
-            settingsRepo.set('enabled', true);
-            pauseTimer = null;
-            updateTray();
-          }, 60 * 60 * 1000);
+          pauseTimer = setTimeout(
+            () => {
+              settingsRepo.set('enabled', true);
+              pauseTimer = null;
+              updateTray();
+            },
+            60 * 60 * 1000,
+          );
           updateTray();
         },
       },

@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import type React from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AppSettings, HelperStatus } from './types';
 
 type StepId = 'welcome' | 'accessibility' | 'intelligence' | 'screen' | 'try';
@@ -51,7 +52,7 @@ interface Props {
 
 export function Onboarding({ settings, status, standalone, patchSettings, onFinish }: Props) {
   const [step, setStep] = useState<StepId>(() =>
-    settings.onboardingDone && !status.trusted ? 'accessibility' : 'welcome'
+    settings.onboardingDone && !status.trusted ? 'accessibility' : 'welcome',
   );
   const [waitingForAx, setWaitingForAx] = useState(false);
   const [screenRequested, setScreenRequested] = useState(false);
@@ -119,10 +120,12 @@ export function Onboarding({ settings, status, standalone, patchSettings, onFini
               <ul className="mt-4 space-y-2.5">
                 <Bullet icon="lock">Nothing you type is sent anywhere or saved to disk.</Bullet>
                 <Bullet icon="key">
-                  Press <kbd className="tf-kbd">Tab</kbd> to accept, <kbd className="tf-kbd">Esc</kbd> to
-                  dismiss. Keep typing to ignore.
+                  Press <kbd className="tf-kbd">Tab</kbd> to accept,{' '}
+                  <kbd className="tf-kbd">Esc</kbd> to dismiss. Keep typing to ignore.
                 </Bullet>
-                <Bullet icon="bolt">Setup takes about a minute. Only one permission is required.</Bullet>
+                <Bullet icon="bolt">
+                  Setup takes about a minute. Only one permission is required.
+                </Bullet>
               </ul>
               <Footer>
                 <span />
@@ -148,10 +151,12 @@ export function Onboarding({ settings, status, standalone, patchSettings, onFini
                       Click <b>Open System Settings</b> below.
                     </Instruction>
                     <Instruction n={2}>
-                      Find <b>Typenflow</b> in the list and turn its switch <b>on</b>. Enter your Mac
-                      password if asked.
+                      Find <b>Typenflow</b> in the list and turn its switch <b>on</b>. Enter your
+                      Mac password if asked.
                     </Instruction>
-                    <Instruction n={3}>Come back here. This page notices it on its own.</Instruction>
+                    <Instruction n={3}>
+                      Come back here. This page notices it on its own.
+                    </Instruction>
                   </ol>
 
                   {waitingForAx && (
@@ -171,11 +176,14 @@ export function Onboarding({ settings, status, standalone, patchSettings, onFini
                   {showAxHelp && (
                     <div
                       className="tf-animate-in mt-2 rounded-xl px-4 py-3 text-[12px] leading-relaxed"
-                      style={{ background: 'var(--surface-subtle)', color: 'var(--text-secondary)' }}
+                      style={{
+                        background: 'var(--surface-subtle)',
+                        color: 'var(--text-secondary)',
+                      }}
                     >
-                      This happens after Typenflow is updated or reinstalled: macOS keeps the entry for
-                      the old copy. Click <b>Reset permission</b>, then turn Typenflow on again in the
-                      window that opens. If it still doesn’t register, restart Typenflow.
+                      This happens after Typenflow is updated or reinstalled: macOS keeps the entry
+                      for the old copy. Click <b>Reset permission</b>, then turn Typenflow on again
+                      in the window that opens. If it still doesn’t register, restart Typenflow.
                       <div className="mt-2.5 flex gap-2">
                         <Secondary
                           onClick={async () => {
@@ -214,7 +222,13 @@ export function Onboarding({ settings, status, standalone, patchSettings, onFini
               body="Typenflow uses the model built into macOS, so suggestions are private and work offline."
             >
               <StatusBanner
-                tone={status.fm === 'available' ? 'success' : status.fm === 'unknown' ? 'pending' : 'warn'}
+                tone={
+                  status.fm === 'available'
+                    ? 'success'
+                    : status.fm === 'unknown'
+                      ? 'pending'
+                      : 'warn'
+                }
                 title={fm.title}
               >
                 {fm.body}
@@ -247,8 +261,8 @@ export function Onboarding({ settings, status, standalone, patchSettings, onFini
                 </StatusBanner>
               ) : screenRequested ? (
                 <StatusBanner tone="pending" title="Turn on Typenflow under Screen Recording">
-                  macOS may ask you to quit and reopen Typenflow. Choose <b>Later</b>, finish setup, then
-                  restart from here.
+                  macOS may ask you to quit and reopen Typenflow. Choose <b>Later</b>, finish setup,
+                  then restart from here.
                   <div className="mt-2.5">
                     <Secondary onClick={() => void window.typenflow.relaunch()}>
                       Restart Typenflow now
@@ -308,9 +322,12 @@ export function Onboarding({ settings, status, standalone, patchSettings, onFini
                 <KeyHint keys={['`']} label="Accept whole phrase" />
                 <KeyHint keys={['Esc']} label="Dismiss" />
               </div>
-              <p className="mt-4 text-[11.5px] leading-relaxed" style={{ color: 'var(--text-tertiary)' }}>
-                Typenflow lives in the menu bar. Click its icon any time to pause it or open Settings.
-                For Google Docs, turn on Tools → Accessibility → Screen reader support.
+              <p
+                className="mt-4 text-[11.5px] leading-relaxed"
+                style={{ color: 'var(--text-tertiary)' }}
+              >
+                Typenflow lives in the menu bar. Click its icon any time to pause it or open
+                Settings. For Google Docs, turn on Tools → Accessibility → Screen reader support.
               </p>
               <Footer>
                 <Ghost onClick={back}>Back</Ghost>
@@ -395,7 +412,10 @@ function Footer({ children }: { children: React.ReactNode }) {
 
 function Instruction({ n, children }: { n: number; children: React.ReactNode }) {
   return (
-    <li className="flex items-start gap-3 px-4 py-2.5 text-[13px] leading-relaxed" style={{ borderColor: 'var(--border)' }}>
+    <li
+      className="flex items-start gap-3 px-4 py-2.5 text-[13px] leading-relaxed"
+      style={{ borderColor: 'var(--border)' }}
+    >
       <span
         className="mt-[1px] inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold"
         style={{ background: 'var(--accent-soft)', color: 'var(--accent-text)' }}
@@ -429,15 +449,38 @@ function StatusBanner({
     >
       <span className="mt-[3px] shrink-0" style={{ color: palette.fg }}>
         {tone === 'success' ? (
-          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            className="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <path d="M20 6 9 17l-5-5" />
           </svg>
         ) : tone === 'pending' ? (
-          <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+          <svg
+            className="h-4 w-4 animate-spin"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          >
             <path d="M21 12a9 9 0 1 1-6.2-8.56" />
           </svg>
         ) : (
-          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            className="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <circle cx="12" cy="12" r="9" />
             <path d="M12 8v4M12 16h.01" />
           </svg>
@@ -447,7 +490,10 @@ function StatusBanner({
         <div className="text-[13px] font-semibold" style={{ color: palette.fg }}>
           {title}
         </div>
-        <div className="mt-0.5 text-[12px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+        <div
+          className="mt-0.5 text-[12px] leading-relaxed"
+          style={{ color: 'var(--text-secondary)' }}
+        >
           {children}
         </div>
       </div>
@@ -524,7 +570,12 @@ function KeyHint({ keys, label }: { keys: string[]; label: string }) {
 // Wizard buttons share the app's button styles, one size up for the footer.
 function Primary({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className="tf-btn-primary" style={{ padding: '8px 16px', fontSize: 13 }}>
+    <button
+      type="button"
+      onClick={onClick}
+      className="tf-btn-primary"
+      style={{ padding: '8px 16px', fontSize: 13 }}
+    >
       {children}
     </button>
   );
@@ -532,7 +583,12 @@ function Primary({ onClick, children }: { onClick: () => void; children: React.R
 
 function Secondary({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className="tf-btn-secondary" style={{ padding: '8px 14px' }}>
+    <button
+      type="button"
+      onClick={onClick}
+      className="tf-btn-secondary"
+      style={{ padding: '8px 14px' }}
+    >
       {children}
     </button>
   );

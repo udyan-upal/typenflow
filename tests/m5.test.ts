@@ -70,7 +70,7 @@ describe('Snippets in SuggestionEngine (M5)', () => {
       { evaluate: () => ({ allowed: true, kind: 'notes' as const, recordAllowed: true }) } as never,
       { log: vi.fn() } as never,
       onOverlay,
-      { snippetsRepo }
+      { snippetsRepo },
     );
 
     const ctx: HelperContext = {
@@ -97,7 +97,7 @@ describe('Snippets in SuggestionEngine (M5)', () => {
           word: '/meet',
           fix: 'https://example.com/meeting',
         }),
-      })
+      }),
     );
     expect(engine.complete).not.toHaveBeenCalled();
 

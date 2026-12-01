@@ -85,14 +85,14 @@ export function registerIpcHandlers(deps: IpcDeps): void {
 
   ipcMain.handle('system:openAccessibility', () => {
     void shell.openExternal(
-      'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'
+      'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility',
     );
     return true;
   });
 
   ipcMain.handle('system:openScreenRecording', () => {
     void shell.openExternal(
-      'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture'
+      'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture',
     );
     return true;
   });
@@ -115,7 +115,7 @@ export function registerIpcHandlers(deps: IpcDeps): void {
     }
     helper.send({ c: 'prompt' });
     void shell.openExternal(
-      'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'
+      'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility',
     );
     return true;
   });
@@ -129,10 +129,10 @@ export function registerIpcHandlers(deps: IpcDeps): void {
         payload.bundleId,
         payload.mode,
         payload.name,
-        inferAppKind(payload.bundleId)
+        inferAppKind(payload.bundleId),
       );
       return appRules.listInstalledWithRules();
-    }
+    },
   );
 
   ipcMain.handle('stats:get', () => eventsRepo.getSummary());
@@ -197,11 +197,11 @@ export function registerIpcHandlers(deps: IpcDeps): void {
   ipcMain.handle('snippets:list', () => snippetsRepo.list());
 
   ipcMain.handle('snippets:upsert', (_event, payload: { trigger: string; body: string }) =>
-    snippetsRepo.upsert(payload.trigger, payload.body)
+    snippetsRepo.upsert(payload.trigger, payload.body),
   );
 
   ipcMain.handle('snippets:remove', (_event, payload: { trigger: string }) =>
-    snippetsRepo.remove(payload.trigger)
+    snippetsRepo.remove(payload.trigger),
   );
 
   // Battery (M4)

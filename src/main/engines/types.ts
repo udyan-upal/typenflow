@@ -40,7 +40,7 @@ export interface CompletionEngine {
   complete(
     req: CompletionRequest,
     signal: AbortSignal,
-    onPartial?: (partialText: string) => void
+    onPartial?: (partialText: string) => void,
   ): Promise<CompletionResult>;
   dispose(): Promise<void>;
 }

@@ -18,9 +18,12 @@ contextBridge.exposeInMainWorld('typenflow', {
   getDiagnostics: () => ipcRenderer.invoke('diagnostics:get'),
   // M4 Personalization
   getPersonalization: () => ipcRenderer.invoke('personal:get'),
-  addVocab: (term: string, kind?: string) => ipcRenderer.invoke('personal:addVocab', { term, kind }),
-  pinVocab: (term: string, pinned: boolean) => ipcRenderer.invoke('personal:pinVocab', { term, pinned }),
-  blockVocab: (term: string, blocked: boolean) => ipcRenderer.invoke('personal:blockVocab', { term, blocked }),
+  addVocab: (term: string, kind?: string) =>
+    ipcRenderer.invoke('personal:addVocab', { term, kind }),
+  pinVocab: (term: string, pinned: boolean) =>
+    ipcRenderer.invoke('personal:pinVocab', { term, pinned }),
+  blockVocab: (term: string, blocked: boolean) =>
+    ipcRenderer.invoke('personal:blockVocab', { term, blocked }),
   removeVocab: (term: string) => ipcRenderer.invoke('personal:removeVocab', { term }),
   exportLearnedData: () => ipcRenderer.invoke('personal:export'),
   wipeLearnedData: () => ipcRenderer.invoke('personal:wipe'),

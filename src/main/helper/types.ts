@@ -62,7 +62,11 @@ export type HelperMessage =
   | HelperContext
   | { t: 'noctx'; reason: string }
   | { t: 'typing'; code: number; cmd: boolean }
-  | { t: 'key'; k: 'tab' | 'shifttab' | 'grave' | 'digit' | 'up' | 'down' | 'enter' | 'esc' | 'trigger'; n?: number }
+  | {
+      t: 'key';
+      k: 'tab' | 'shifttab' | 'grave' | 'digit' | 'up' | 'down' | 'enter' | 'esc' | 'trigger';
+      n?: number;
+    }
   | { t: 'mouse' }
   | { t: 'scroll' }
   | { t: 'focus' }

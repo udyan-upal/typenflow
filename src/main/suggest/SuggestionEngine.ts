@@ -20,7 +20,14 @@ import { countWords, matchTypeThrough, splitNextWord } from './accept';
 import { shouldSuggest } from './gates';
 import { extractPartialWord, postProcessSuggestion } from './postprocess';
 
-export type EngineState = 'IDLE' | 'DEBOUNCING' | 'REQUESTING' | 'SHOWING' | 'TYPO' | 'EMOJI' | 'SNIPPET';
+export type EngineState =
+  | 'IDLE'
+  | 'DEBOUNCING'
+  | 'REQUESTING'
+  | 'SHOWING'
+  | 'TYPO'
+  | 'EMOJI'
+  | 'SNIPPET';
 
 export interface OverlayRenderPayload {
   hidden: boolean;
@@ -83,7 +90,7 @@ export class SuggestionEngine {
     private readonly appRules: AppRulesService,
     private readonly eventsRepo: EventsRepo,
     private readonly onOverlay: (payload: OverlayRenderPayload) => void,
-    private readonly options: SuggestionEngineOptions = {}
+    private readonly options: SuggestionEngineOptions = {},
   ) {}
 
   handleContext(ctx: HelperContext, manualTrigger = false): void {
@@ -216,7 +223,9 @@ export class SuggestionEngine {
     // Compute mid-word alternatives (1–5) from helper spellchecker completions
     const partialWord = extractPartialWord(effectiveCtx.before);
     const alternatives =
-      settings.alternatives && partialWord.length >= 2 && Array.isArray(effectiveCtx.wordCompletions)
+      settings.alternatives &&
+      partialWord.length >= 2 &&
+      Array.isArray(effectiveCtx.wordCompletions)
         ? effectiveCtx.wordCompletions
             .filter((w) => w.toLowerCase() !== partialWord.toLowerCase())
             .slice(0, 5)
@@ -236,7 +245,11 @@ export class SuggestionEngine {
 
     // 3. Type-through: if user typed characters matching the prefix of the suggestion, shrink in place
     if (this.state === 'SHOWING' && this.activeSuggestion) {
-      const remaining = matchTypeThrough(this.activeBefore, effectiveCtx.before, this.activeSuggestion);
+      const remaining = matchTypeThrough(
+        this.activeBefore,
+        effectiveCtx.before,
+        this.activeSuggestion,
+      );
       if (remaining !== null) {
         this.activeCtx = effectiveCtx;
         this.activeBefore = effectiveCtx.before;
@@ -287,7 +300,7 @@ export class SuggestionEngine {
       effectiveCtx.before,
       effectiveCtx.bundleId,
       effectiveLength,
-      screenContext
+      screenContext,
     );
     const cached = this.cache.get(cacheKey);
     if (cached) {
@@ -333,7 +346,7 @@ export class SuggestionEngine {
         settings,
         effectiveLength,
         appDecision.kind,
-        cacheKey
+        cacheKey,
       );
     }, delay);
   }
@@ -359,7 +372,7 @@ export class SuggestionEngine {
         caret: { x: 0, y: 0, w: 0, h: 0 },
         wordCompletions: [],
       },
-      settings
+      settings,
     );
     if (!decision.allowed) return;
 
@@ -399,7 +412,7 @@ export class SuggestionEngine {
 
   handleKey(
     k: 'tab' | 'shifttab' | 'grave' | 'esc' | 'digit' | 'up' | 'down' | 'enter' | 'trigger',
-    n?: number
+    n?: number,
   ): void {
     // Manual Option+Tab trigger (especially in Battery on-request-only mode)
     if (k === 'trigger') {
@@ -523,9 +536,7 @@ export class SuggestionEngine {
     const ctx = this.activeCtx;
 
     const acceptAll =
-      k === 'shifttab' ||
-      k === 'grave' ||
-      (k === 'tab' && settings.tabAcceptsWholeLine);
+      k === 'shifttab' || k === 'grave' || (k === 'tab' && settings.tabAcceptsWholeLine);
 
     if (acceptAll) {
       const full = this.activeSuggestion;
@@ -644,7 +655,7 @@ export class SuggestionEngine {
     settings: AppSettings,
     effectiveLength: SuggestionLength,
     appKind: AppSettings['engine'] extends string ? import('../db/repos/appRules').AppKind : never,
-    cacheKey: string
+    cacheKey: string,
   ): Promise<void> {
     const controller = new AbortController();
     this.abortController = controller;
@@ -746,7 +757,7 @@ export class SuggestionEngine {
     before: string,
     bundleId: string,
     length: string,
-    screenContext?: string
+    screenContext?: string,
   ): string {
     const tail = before.slice(-300);
     const scHead = screenContext ? screenContext.slice(0, 80) : '';

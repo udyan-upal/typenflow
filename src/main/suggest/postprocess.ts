@@ -87,7 +87,10 @@ function stripQuotes(text: string): string {
   return leading + body;
 }
 
-function stripPrefixEcho(raw: string, before: string): { text: string; strippedPartialWord: boolean } {
+function stripPrefixEcho(
+  raw: string,
+  before: string,
+): { text: string; strippedPartialWord: boolean } {
   if (!before || !raw) return { text: raw, strippedPartialWord: false };
   let out = raw.replace(BLOCK_CURSOR_RE, '');
 
@@ -135,16 +138,8 @@ function stripPrefixEcho(raw: string, before: string): { text: string; strippedP
 }
 
 function repeatsLastWords(before: string, suggestion: string): boolean {
-  const beforeWords = before
-    .toLowerCase()
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  const suggWords = suggestion
-    .toLowerCase()
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
+  const beforeWords = before.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const suggWords = suggestion.toLowerCase().trim().split(/\s+/).filter(Boolean);
 
   if (beforeWords.length === 0 || suggWords.length === 0) return false;
 
@@ -210,7 +205,7 @@ function looksLikeStandaloneWordStart(text: string): boolean {
 export function postProcessSuggestion(
   raw: string,
   before: string,
-  length: SuggestionLength
+  length: SuggestionLength,
 ): string {
   if (!raw) return '';
 
@@ -244,10 +239,7 @@ export function postProcessSuggestion(
     if (!partialWord && /^[A-Za-z0-9("“']/.test(trimmedStart)) {
       text = ' ' + trimmedStart;
     } else if (partialWord && !echoResult.strippedPartialWord) {
-      if (
-        (rawHadLeadingSpace || textHasLeadingSpace) &&
-        /^[A-Za-z0-9("“']/.test(trimmedStart)
-      ) {
+      if ((rawHadLeadingSpace || textHasLeadingSpace) && /^[A-Za-z0-9("“']/.test(trimmedStart)) {
         text = ' ' + trimmedStart;
       } else if (!textHasLeadingSpace && looksLikeStandaloneWordStart(trimmedStart)) {
         text = ' ' + trimmedStart;
@@ -257,7 +249,10 @@ export function postProcessSuggestion(
 
   // 4b. Capitalize first letter when starting a new sentence after . ! ?
   if (/[.!?]["”')\]]*\s*$/.test(before)) {
-    text = text.replace(/^(\s*)([a-z])/, (_m, ws: string, ch: string) => `${ws}${ch.toUpperCase()}`);
+    text = text.replace(
+      /^(\s*)([a-z])/,
+      (_m, ws: string, ch: string) => `${ws}${ch.toUpperCase()}`,
+    );
   }
 
   // 5. Cut to configured suggestion length

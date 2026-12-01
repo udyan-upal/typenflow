@@ -59,7 +59,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 
 export function seedDefaultSettings(db: SqliteDb): void {
   const insert = db.prepare(
-    'INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES (?, ?, ?)'
+    'INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES (?, ?, ?)',
   );
   const now = Date.now();
   runInTransaction(db, () => {
@@ -106,7 +106,7 @@ export class SettingsRepo {
     this.db
       .prepare(
         `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
-         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
       )
       .run(key, JSON.stringify(value), Date.now());
   }

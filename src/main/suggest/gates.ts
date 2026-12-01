@@ -10,7 +10,7 @@ export interface GateResult {
 export function shouldSuggest(
   ctx: HelperContext,
   settings: AppSettings,
-  appDecision: AppDecision
+  appDecision: AppDecision,
 ): GateResult {
   if (!settings.enabled) {
     return { pass: false, reason: 'disabled' };

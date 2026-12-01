@@ -60,7 +60,9 @@ export function buildAppleUserPrompt(req: CompletionRequest): string {
   }
 
   if (req.screenContext && req.screenContext.trim().length > 0) {
-    lines.push(`Visible screen context (for background understanding only): ${req.screenContext.trim().slice(0, 800)}`);
+    lines.push(
+      `Visible screen context (for background understanding only): ${req.screenContext.trim().slice(0, 800)}`,
+    );
   }
 
   const beforeTail = req.before.slice(-1500);
@@ -70,6 +72,8 @@ export function buildAppleUserPrompt(req: CompletionRequest): string {
   if (afterHead.trim().length > 0) {
     lines.push(`Text after cursor: ${afterHead}`);
   }
-  lines.push('Continue directly from the end of "Text before cursor" without repeating the last word:');
+  lines.push(
+    'Continue directly from the end of "Text before cursor" without repeating the last word:',
+  );
   return lines.join('\n');
 }

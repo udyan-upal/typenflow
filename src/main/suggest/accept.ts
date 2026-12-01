@@ -23,7 +23,7 @@ export function splitNextWord(suggestion: string): WordSplit {
 export function matchTypeThrough(
   prevBefore: string,
   nextBefore: string,
-  currentSuggestion: string
+  currentSuggestion: string,
 ): string | null {
   if (!currentSuggestion) return null;
   if (nextBefore.length <= prevBefore.length) return null;

@@ -1,16 +1,7 @@
 import type { HelperBridge } from '../helper/HelperBridge';
 import type { HelperMessage } from '../helper/types';
-import {
-  buildAppleInstructions,
-  buildAppleUserPrompt,
-  maxTokensForLength,
-} from './prompts';
-import type {
-  CompletionEngine,
-  CompletionRequest,
-  CompletionResult,
-  EngineStatus,
-} from './types';
+import { buildAppleInstructions, buildAppleUserPrompt, maxTokensForLength } from './prompts';
+import type { CompletionEngine, CompletionRequest, CompletionResult, EngineStatus } from './types';
 
 export class AppleEngine implements CompletionEngine {
   readonly id = 'apple' as const;
@@ -35,7 +26,7 @@ export class AppleEngine implements CompletionEngine {
   async complete(
     req: CompletionRequest,
     signal: AbortSignal,
-    onPartial?: (partialText: string) => void
+    onPartial?: (partialText: string) => void,
   ): Promise<CompletionResult> {
     const startedAt = Date.now();
     const id = `apple_${++this.reqCounter}`;
