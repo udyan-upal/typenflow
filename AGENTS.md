@@ -60,4 +60,6 @@ Vitest covers pure suggestion, typo, alternatives, emoji, and crypto logic. It d
 
 ## Commits
 
-Sentence case, imperative, no conventional-commit prefix (`feat:`, `fix:`) — say what changed, not which files.
+Sentence case, imperative, no conventional-commit prefix (`feat:`, `fix:`) — say what changed, not which files. Start with a capital letter and leave off the trailing period.
+
+A `commit-msg` hook (Husky) runs commitlint with `commitlint.config.js`, so a non-conforming subject is rejected locally. Check one with `echo "Your message" | pnpm exec commitlint`. Do not bypass the hook with `--no-verify`.

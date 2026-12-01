@@ -89,6 +89,8 @@ These are load-bearing for the product, not style preferences:
 4. Write commit messages in **sentence case, imperative mood, with no conventional-commit prefix** — say what changed, not which files:
    - `Hide the suggestion when the window scrolls`
    - `Add a test for the secure-field guard`
+
+   A `commit-msg` hook (Husky) runs commitlint (`commitlint.config.js`) and rejects messages with a conventional-commit prefix, a lowercase first letter, a trailing period, or a subject over 72 characters. Check a message with `echo "Your message" | pnpm exec commitlint`, and don't bypass the hook with `--no-verify`.
 5. Fill in the pull request template: what changed, why, how you tested it, and screenshots/GIFs for UI changes.
 6. CI must pass. It runs `pnpm run check`, `pnpm run typecheck`, `pnpm test`, and both JS bundles on Ubuntu, plus `pnpm run build:helper`, the helper self-test, and unpacked macOS arm64 packaging via `electron-builder --dir` on Apple Silicon macOS 26 (`macos-26`).
 
