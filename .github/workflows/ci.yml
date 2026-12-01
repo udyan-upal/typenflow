@@ -93,7 +93,7 @@ jobs:
           pnpm run build:settings
 
       - name: Package unpacked macOS arm64 app (ad-hoc)
-        run: pnpm exec electron-builder --mac --arm64 --dir -c.mac.identity="-"
+        run: pnpm exec electron-builder --mac --arm64 --dir --publish never -c.mac.identity="-"
 
       - name: Verify packaged helper binary
         run: |
