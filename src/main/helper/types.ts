@@ -58,6 +58,13 @@ export type HelperMessage =
     }
   | { t: 'perm'; trusted: boolean; screenTrusted?: boolean }
   | { t: 'screen'; bundleId: string; windowTitle: string; text: string }
+  | {
+      t: 'transcript';
+      bundleId: string;
+      windowTitle: string;
+      elementId: number;
+      text: string;
+    }
   | { t: 'app'; bundleId: string; name: string; pid: number }
   | HelperContext
   | { t: 'noctx'; reason: string }
@@ -92,7 +99,7 @@ export type HelperCommand =
   | { c: 'prompt' }
   | { c: 'screen.prompt' }
   | { c: 'ignoreWords'; words: string[] }
-  | { c: 'config'; spell?: boolean; screen?: boolean }
+  | { c: 'config'; spell?: boolean; screen?: boolean; transcript?: boolean }
   | {
       c: 'fm.generate';
       id: string;

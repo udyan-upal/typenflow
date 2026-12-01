@@ -389,7 +389,8 @@ app.whenReady().then(async () => {
     battery,
     helper,
     onSettingsChanged: (updated: AppSettings) => {
-      helper.send({ c: 'config', screen: updated.screenContext });
+      helper.send({ c: 'config', screen: updated.screenContext, transcript: updated.chatContext });
+      suggestionEngine.clearCache();
       if (!updated.screenContext) {
         suggestionEngine.clearScreenContext();
       }
@@ -417,7 +418,7 @@ app.whenReady().then(async () => {
     }
     recorder.syncIgnoreWords();
     const settings = settingsRepo.getAll();
-    helper.send({ c: 'config', screen: settings.screenContext });
+    helper.send({ c: 'config', screen: settings.screenContext, transcript: settings.chatContext });
     if (battery.isOnBattery() && settings.battery.onRequestOnly) {
       helper.arm({ trigger: true });
     }
@@ -437,6 +438,9 @@ app.whenReady().then(async () => {
         break;
       case 'screen':
         suggestionEngine.handleScreenContext(msg);
+        break;
+      case 'transcript':
+        suggestionEngine.handleTranscript(msg);
         break;
       case 'ctx':
         suggestionEngine.handleContext(msg);

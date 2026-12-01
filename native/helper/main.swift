@@ -72,7 +72,12 @@ app.setActivationPolicy(.prohibited)
 let spelling = SpellingService()
 let appleModel = AppleModelService()
 let screenContext = ScreenContextService()
-let axMonitor = AccessibilityMonitor(spelling: spelling, screenContext: screenContext)
+let transcript = TranscriptReader()
+let axMonitor = AccessibilityMonitor(
+    spelling: spelling,
+    screenContext: screenContext,
+    transcript: transcript
+)
 let eventTap = EventTapManager(
     onTyping: { axMonitor.scheduleRefresh(delayMs: 30) },
     onMouse: { axMonitor.scheduleRefresh(delayMs: 40) }
@@ -150,6 +155,9 @@ stdinQueue.async {
                 }
                 if let screen = cmd.screen {
                     screenContext.enabled = screen
+                }
+                if let transcriptEnabled = cmd.transcript {
+                    transcript.enabled = transcriptEnabled
                 }
             case "fm.prewarm":
                 appleModel.prewarm(instructions: cmd.instructions)

@@ -4,6 +4,7 @@ import ApplicationServices
 final class AccessibilityMonitor {
     private let spelling: SpellingService
     private let screenContext: ScreenContextService
+    private let transcript: TranscriptReader
     private let ownPid = getpid()
     private var seq = 0
     private var lastTrusted = AXIsProcessTrusted()
@@ -34,9 +35,10 @@ final class AccessibilityMonitor {
         "com.figma.Desktop"
     ]
 
-    init(spelling: SpellingService, screenContext: ScreenContextService) {
+    init(spelling: SpellingService, screenContext: ScreenContextService, transcript: TranscriptReader) {
         self.spelling = spelling
         self.screenContext = screenContext
+        self.transcript = transcript
     }
 
     func start() {
@@ -192,6 +194,7 @@ final class AccessibilityMonitor {
         let subrole = copyStringAttr(element, kAXSubroleAttribute) ?? ""
         let desc = copyStringAttr(element, kAXDescriptionAttribute)
             ?? copyStringAttr(element, kAXTitleAttribute)
+            ?? copyStringAttr(element, kAXPlaceholderValueAttribute)
             ?? ""
 
         if role == "AXSecureTextField" || subrole == "AXSecureTextField" {
@@ -286,6 +289,14 @@ final class AccessibilityMonitor {
             typo: spellResult.typo
         )
         JSONLEmitter.shared.send(msg)
+
+        transcript.readIfNeeded(
+            pid: frontApp.processIdentifier,
+            bundleId: bundleId,
+            windowTitle: windowTitle,
+            elementId: elementId,
+            focused: element
+        )
     }
 
     // MARK: - AX Helpers

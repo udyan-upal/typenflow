@@ -45,6 +45,14 @@ struct ScreenContextMessage: Encodable {
     let text: String
 }
 
+struct TranscriptMessage: Encodable {
+    let t = "transcript"
+    let bundleId: String
+    let windowTitle: String
+    let elementId: Int
+    let text: String
+}
+
 struct AppMessage: Encodable {
     let t = "app"
     let bundleId: String
@@ -140,6 +148,7 @@ struct IncomingCommand: Decodable {
     // config
     let spell: Bool?
     let screen: Bool?
+    let transcript: Bool?
     // fm.generate / fm.cancel
     let id: String?
     let instructions: String?
