@@ -15,7 +15,7 @@ pnpm start              # electron . — does not rebuild
 pnpm run dev            # rebuild helper + electron, Vite :5173, then Electron
 pnpm test               # vitest run tests/**/*.test.ts
 pnpm exec vitest run tests/suggest.test.ts -t "blocks secure"
-pnpm exec tsc --noEmit  # no typecheck script; build does not typecheck
+pnpm run typecheck      # tsc --noEmit; build does not typecheck
 pnpm run build:helper
 pnpm run test:helper    # ./build/typenflow-helper --selftest
 ./build/typenflow-helper --selftest --test-fm   # needs Apple Intelligence
@@ -53,7 +53,7 @@ pnpm run test:helper    # ./build/typenflow-helper --selftest
 
 ## Tests
 
-Vitest covers pure suggestion, typo, alternatives, and emoji logic. It does not launch Electron, SQLite, or the helper. New DB tests must not assume `node dist/...` or a packaged app. There is no lint, formatter, or CI.
+Vitest covers pure suggestion, typo, alternatives, emoji, and crypto logic. It does not launch Electron, SQLite, or the helper. New DB tests must not assume `node dist/...` or a packaged app. CI (`.github/workflows/ci.yml`) runs `pnpm run typecheck`, `pnpm test`, and both JS bundles on macOS; it does not build the Swift helper, which needs the macOS 26 SDK. There is no lint or formatter.
 
 ## Commits
 

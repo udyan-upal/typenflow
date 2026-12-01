@@ -1,0 +1,92 @@
+name: Bug report
+description: Something is broken, wrong, or crashing
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please **do not paste text you actually typed, window titles, or screenshots containing private content** — redact anything sensitive.
+        For a security or privacy issue, use [SECURITY.md](https://github.com/udyan-upal/typenflow/blob/main/SECURITY.md) instead of this form.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug, including what you expected instead.
+      placeholder: I typed "teh" and the typo pill never appeared.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Notes.app
+        2. Type "..."
+        3. Press Tab
+        4. See ...
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: App where it happens
+      description: The app(s) you were typing in. Say "all apps" if it is not app-specific.
+      placeholder: Safari, Notes, VS Code, Terminal, …
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install typenflow?
+      options:
+        - Built from source (pnpm start)
+        - Packaged .dmg / .app
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: A release version, or the output of `git rev-parse --short HEAD`.
+    validations:
+      required: false
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and chip
+      description: Apple menu → About This Mac, or `sw_vers` and `uname -m`.
+      placeholder: macOS 26.1, Apple M2
+    validations:
+      required: true
+  - type: dropdown
+    id: fm
+    attributes:
+      label: Apple Intelligence status shown in the app
+      options:
+        - Ready (available)
+        - Not enabled
+        - Not eligible
+        - Not ready
+        - Unsupported OS
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Helper output from the terminal, or **redacted** screenshots. Drag files here.
+      render: shell
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and did not find a duplicate.
+          required: true
+        - label: I removed any private text, window titles, and screenshots from this report.
+          required: true

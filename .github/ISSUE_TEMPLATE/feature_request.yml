@@ -1,0 +1,48 @@
+name: Feature request
+description: Suggest an idea or an improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        typenflow stays local-only and on-device. Proposals that send typed text, screenshots, or personalization data off the Mac will not be accepted.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the workflow or frustration, not just the feature.
+      placeholder: I switch between English and German, and suggestions keep using the wrong language.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: How you imagine it working. Mention any UI or settings you would add.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other approaches, workarounds, or similar apps you have used.
+    validations:
+      required: false
+  - type: textarea
+    id: privacy
+    attributes:
+      label: Privacy and permissions impact
+      description: Does this need new permissions, network access, or extra local storage? If none, say so.
+    validations:
+      required: true
+  - type: dropdown
+    id: contribute
+    attributes:
+      label: Would you like to implement this?
+      options:
+        - "Yes, I can open a pull request"
+        - "I can help test it"
+        - "No, just suggesting"
+    validations:
+      required: false

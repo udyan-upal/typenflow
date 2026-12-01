@@ -1,6 +1,12 @@
 # typenflow
 
+[![CI](https://github.com/udyan-upal/typenflow/actions/workflows/ci.yml/badge.svg)](https://github.com/udyan-upal/typenflow/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+![Platform: macOS 26+](https://img.shields.io/badge/platform-macOS%2026%2B-lightgrey)
+
 100% local, system-wide AI autocomplete for macOS—powered by **Apple Intelligence** (`FoundationModels`), a lightweight native **Swift** helper, **Electron + TypeScript**, and **SQLite**. No text leaves your Mac.
+
+Contributions are welcome — start with [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Features
 
@@ -23,7 +29,7 @@
 ### 1. Clone & install dependencies
 
 ```bash
-git clone git@github.com:udyan-upal/typenflow.git
+git clone https://github.com/udyan-upal/typenflow.git
 cd typenflow
 pnpm install
 ```
@@ -82,6 +88,9 @@ pnpm run test:helper
 
 # Run Vitest unit tests
 pnpm test
+
+# Typecheck without emitting (the build does not typecheck)
+pnpm run typecheck
 ```
 
 ## First-Run Setup
@@ -169,8 +178,14 @@ type-n-flow/
 ├── build/                # Compiled typenflow-helper binary and entitlements.mac.plist
 ├── docs/                 # macOS app compatibility matrix (docs/compat.md)
 ├── scripts/              # build-helper.sh, build-icon.sh, esbuild bundler (build.mjs), dev runner (dev.mjs)
-├── tests/                # Vitest unit tests (suggest, m3, m4, m5)
+├── tests/                # Vitest unit tests (suggestion, typo, alternatives, emoji, crypto)
+├── .github/              # CI workflow, issue forms, and pull request template
 ├── electron-builder.yml  # macOS arm64 DMG/ZIP packaging configuration
+├── CONTRIBUTING.md       # Setup, tests, and pull request guidelines
+├── AGENTS.md             # Deeper notes for coding agents and contributors
+├── SECURITY.md           # How to report vulnerabilities and our privacy guarantees
+├── CODE_OF_CONDUCT.md    # Contributor Covenant 2.1
+├── LICENSE               # MIT
 └── TODO.md               # Completed milestones and upcoming roadmap
 ```
 
@@ -183,6 +198,27 @@ type-n-flow/
 
 * See [TODO.md](./TODO.md) for completed milestones (M0, M1, M3, M4, M5) and future roadmap (voice input, deferred M2 Gemma/MLX support).
 * See [docs/compat.md](./docs/compat.md) for the macOS app compatibility matrix and QA checklist.
+
+## Contributing
+
+Contributions are welcome: bug reports, app-compatibility notes, code, and docs.
+
+1. Read [CONTRIBUTING.md](./CONTRIBUTING.md) for setup, build commands, tests, and the ground rules (on-device only, never relax the password-field guards).
+2. Browse [open issues](https://github.com/udyan-upal/typenflow/issues); `good first issue` is the easy entry point.
+3. Run `pnpm test` and `pnpm run typecheck` before opening a pull request. CI runs both, then builds the Electron and Settings bundles.
+4. Everyone taking part agrees to the [Code of Conduct](./CODE_OF_CONDUCT.md).
+
+Please open an issue before starting a large change so the approach can be agreed on first. The native Swift helper is not built in CI (it needs the macOS 26 SDK), so describe what you verified manually if you touch `native/helper/`.
+
+## Security
+
+Do not report vulnerabilities in a public issue. Use GitHub's [private advisory form](https://github.com/udyan-upal/typenflow/security/advisories/new); see [SECURITY.md](./SECURITY.md) for scope, what to include, and the privacy guarantees that count as security bugs.
+
+## License
+
+Released under the [MIT License](./LICENSE). © 2026 Udyan Saha Upal.
+
+By contributing you agree that your contributions are licensed under the same terms.
 
 ## Author
 

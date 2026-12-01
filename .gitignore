@@ -5,3 +5,7 @@ out/
 build/*
 !build/entitlements.mac.plist
 release/
+.env
+.env.*
+*.log
+*.tsbuildinfo

@@ -3,9 +3,31 @@
   "productName": "Typenflow",
   "version": "1.0.0",
   "description": "System-wide local AI autocomplete for macOS",
+  "license": "MIT",
   "author": {
-    "name": "udyan-upal",
+    "name": "Udyan Saha Upal",
     "url": "https://github.com/udyan-upal"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/udyan-upal/typenflow.git"
+  },
+  "homepage": "https://github.com/udyan-upal/typenflow#readme",
+  "bugs": {
+    "url": "https://github.com/udyan-upal/typenflow/issues"
+  },
+  "keywords": [
+    "macos",
+    "autocomplete",
+    "text-expansion",
+    "apple-intelligence",
+    "foundation-models",
+    "electron",
+    "swift",
+    "on-device"
+  ],
+  "engines": {
+    "node": ">=22"
   },
   "main": "dist/main/index.js",
   "packageManager": "pnpm@12.3.4",
@@ -19,6 +41,7 @@
     "dist:mac": "pnpm run build && electron-builder --mac --arm64 -c.mac.identity=\"${CSC_NAME:--}\"",
     "dev": "node scripts/dev.mjs",
     "start": "electron .",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:helper": "./build/typenflow-helper --selftest"
   },
