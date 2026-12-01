@@ -1,5 +1,6 @@
 import type { AppKind } from '../db/repos/appRules';
 import type { EngineId, SuggestionLength } from '../db/repos/settings';
+import type { SuggestionContext } from '../context/build';
 
 export type EngineStatus =
   | { state: 'ready' }
@@ -24,12 +25,16 @@ export interface CompletionRequest {
     aboutMe?: string;
   };
   screenContext?: string;
+  /** Budgeted, block-structured context assembled by `context/build.ts`. */
+  context?: SuggestionContext;
 }
 
 export interface CompletionResult {
   text: string;
   alternatives?: string[];
   latencyMs: number;
+  /** Time to the first streamed delta, when the engine can report it. */
+  ttftMs?: number;
   engine: EngineId;
 }
 
@@ -42,5 +47,7 @@ export interface CompletionEngine {
     signal: AbortSignal,
     onPartial?: (partialText: string) => void,
   ): Promise<CompletionResult>;
+  /** Optional risk-gated second opinion (opt-in; may be absent). */
+  verify?(req: CompletionRequest, candidate: string, signal: AbortSignal): Promise<boolean>;
   dispose(): Promise<void>;
 }

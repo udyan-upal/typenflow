@@ -1,0 +1,42 @@
+{"id":"echo-nvidia-lower","kind":"chat","before":"1.32PB of data opensourced by nvidia. guess what ? ","candidate":" of data opensourced by nvidia. guess what ?","expect":"drop"}
+{"id":"echo-nvidia-capital","kind":"chat","before":"1.32PB of data opensourced by nvidia. guess what ? ","candidate":"Of data opensourced by nvidia. guess what ?","expect":"drop"}
+{"id":"echo-nvidia-short-tail","kind":"chat","before":"1.32PB of data opensourced by nvidia. guess what ? ","candidate":" of data opensourced","expect":"drop","reason":"echo-context"}
+{"id":"echo-mid-context","kind":"mail","before":"The client asked for the invoice by Friday. ","candidate":" Let me confirm the invoice by Friday is fine","expect":"drop","reason":"echo-context"}
+{"id":"echo-previous-sentence","kind":"notes","before":"We shipped the cache fix. The latency looks good now. ","candidate":" The cache fix landed and latency improved","expect":"drop","reason":"echo-context"}
+{"id":"echo-whole-open","kind":"chat","before":"Let me know what you think ","candidate":" Let me know what you think","expect":"drop"}
+{"id":"echo-transcript","kind":"chat","before":"the release is ready, ","candidate":" so we can ship tonight","external":"so we can ship tonight, then celebrate","expect":"drop","reason":"echo-context"}
+{"id":"echo-after-paragraph","kind":"notes","before":"Let us ","after":"\nand then ship it","candidate":" then ship it","expect":"drop","reason":"echo-context"}
+{"id":"echo-window-title","kind":"notes","before":"Draft of the roadmap ","windowTitle":"Roadmap 2027 notes","candidate":" roadmap 2027 notes","expect":"drop","reason":"echo-window-title"}
+{"id":"echo-window-title-short","kind":"mail","before":"The mail from ","windowTitle":"Inbox (3)","candidate":" inbox 3","expect":"drop","reason":"echo-window-title"}
+{"id":"echo-context-3gram","kind":"notes","before":"Let me check the deploy logs now","candidate":" the deploy logs are clean","expect":"drop","reason":"echo-context"}
+{"id":"echo-context-case","kind":"browser","before":"The config lives in the settings panel. We moved it last week. ","candidate":" The config lives in the settings panel.","expect":"drop","reason":"echo-context"}
+{"id":"silence-skip","kind":"chat","before":"that build is finally green ","candidate":"<skip>","expect":"drop","reason":"model-skip"}
+{"id":"silence-skip-tolerant","kind":"chat","before":"that build is finally green ","candidate":" <Skip> ","expect":"drop"}
+{"id":"silence-ok","kind":"chat","before":"ok ","candidate":" ok","expect":"drop"}
+{"id":"silence-haha","kind":"chat","before":"haha ","candidate":" haha","expect":"drop"}
+{"id":"silence-guess","kind":"chat","before":"guess what ? ","candidate":" guess what ?","expect":"drop"}
+{"id":"silence-partial-url","kind":"browser","before":"check https://gith","candidate":"ub.com/nvidia","expect":"drop","reason":"low-information"}
+{"id":"silence-url","kind":"notes","before":"Source: ","candidate":" https://nvidia.com/dataset","expect":"drop","reason":"low-information"}
+{"id":"silence-email","kind":"mail","before":"Ping ","candidate":" upal@example.com","expect":"drop","reason":"low-information"}
+{"id":"silence-single-word-dup","kind":"notes","before":"I will send the report ","candidate":" report","expect":"drop"}
+{"id":"bad-punct-comma","kind":"chat","before":"I was going to ","candidate":", but then","expect":"drop","reason":"starts-with-punctuation"}
+{"id":"bad-punct-question","kind":"chat","before":"I was going to ","candidate":"? maybe later","expect":"drop","reason":"starts-with-punctuation"}
+{"id":"bad-duplicate-word","kind":"notes","before":"Please send ","candidate":" the the plan","expect":"drop","reason":"duplicate-word"}
+{"id":"bad-ends-mid-word","kind":"notes","before":"Let me check the ","candidate":" d","expect":"drop","reason":"ends-mid-word"}
+{"id":"bad-ends-hyphen","kind":"notes","before":"Let me check the ","candidate":" latency-","expect":"drop","reason":"ends-mid-word"}
+{"id":"good-notes","kind":"notes","before":"Thanks for sending over the ","candidate":" updated deck","expect":"keep"}
+{"id":"good-chat","kind":"chat","before":"that build is finally green ","candidate":" so we can ship tonight","expect":"keep"}
+{"id":"good-chat-question","kind":"chat","before":"are we still on for ","candidate":" lunch tomorrow","expect":"keep"}
+{"id":"good-mail","kind":"mail","before":"Could you confirm whether ","candidate":" the invoice was approved","expect":"keep"}
+{"id":"good-mail-comma","kind":"mail","before":"That works for me, ","candidate":" but I need the numbers first","expect":"keep"}
+{"id":"good-mail-question","kind":"mail","before":"Could we move the call to ","candidate":" Thursday afternoon instead","expect":"keep"}
+{"id":"good-midword","kind":"notes","before":"Thanks for send","candidate":"ing over the slides","expect":"keep"}
+{"id":"good-midword-commit","kind":"terminal","before":"git comm","candidate":"it -m \"fix the cache key\"","expect":"keep"}
+{"id":"good-bullet","kind":"notes","before":"Next step: ","candidate":" wire the settings toggle","expect":"keep"}
+{"id":"good-browser","kind":"browser","before":"The main tradeoff is ","candidate":" latency against accuracy","expect":"keep"}
+{"id":"good-terminal","kind":"terminal","before":"git commit -m ","candidate":" \"fix the cache key\"","expect":"keep"}
+{"id":"good-terminal-test","kind":"terminal","before":"pnpm exec vitest run ","candidate":" tests/quality.test.ts","expect":"keep"}
+{"id":"good-other","kind":"other","before":"I think ","candidate":" the simpler version wins","expect":"keep"}
+{"id":"good-notes-list","kind":"notes","before":"- review the guard \n","candidate":"- add the fixture corpus","expect":"keep"}
+{"id":"good-chat-signoff","kind":"chat","before":"great, thanks for the help ","candidate":" - talk soon","expect":"keep"}
+{"id":"good-mail-dear","kind":"mail","before":"Hi Sam, ","candidate":" thanks for the quick turnaround","expect":"keep"}

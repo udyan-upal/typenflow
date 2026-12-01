@@ -1,7 +1,17 @@
 import type { HelperBridge } from '../helper/HelperBridge';
 import type { HelperMessage } from '../helper/types';
-import { buildAppleInstructions, buildAppleUserPrompt, maxTokensForLength } from './prompts';
+import {
+  buildAppleInstructions,
+  buildAppleUserPrompt,
+  buildVerifyPrompt,
+  effectiveWordBudget,
+  maxTokensForWords,
+  temperatureForKind,
+} from './prompts';
 import type { CompletionEngine, CompletionRequest, CompletionResult, EngineStatus } from './types';
+
+const VERIFY_INSTRUCTIONS =
+  'You are a strict reviewer for an autocomplete engine. You answer only YES or NO.';
 
 export class AppleEngine implements CompletionEngine {
   readonly id = 'apple' as const;
@@ -17,10 +27,7 @@ export class AppleEngine implements CompletionEngine {
 
   async warmup(): Promise<void> {
     if (this.helper.status.fm !== 'available') return;
-    this.helper.send({
-      c: 'fm.prewarm',
-      instructions: buildAppleInstructions('medium'),
-    });
+    this.helper.send({ c: 'fm.prewarm', instructions: buildAppleInstructions() });
   }
 
   async complete(
@@ -28,10 +35,43 @@ export class AppleEngine implements CompletionEngine {
     signal: AbortSignal,
     onPartial?: (partialText: string) => void,
   ): Promise<CompletionResult> {
+    const words = effectiveWordBudget(req.length, req.app.kind);
+    const result = await this.generate(
+      {
+        instructions: buildAppleInstructions(),
+        prompt: buildAppleUserPrompt(req),
+        maxTokens: maxTokensForWords(words),
+        temperature: temperatureForKind(req.app.kind),
+      },
+      signal,
+      onPartial,
+    );
+    return { ...result, engine: 'apple' };
+  }
+
+  /** Risk-gated second opinion. Returns false on anything other than a clear YES. */
+  async verify(req: CompletionRequest, candidate: string, signal: AbortSignal): Promise<boolean> {
+    const result = await this.generate(
+      {
+        instructions: VERIFY_INSTRUCTIONS,
+        prompt: buildVerifyPrompt(req, candidate),
+        maxTokens: 4,
+        temperature: 0,
+      },
+      signal,
+    );
+    return /^\s*(yes|y)\b/i.test(result.text);
+  }
+
+  private generate(
+    args: { instructions: string; prompt: string; maxTokens: number; temperature: number },
+    signal: AbortSignal,
+    onPartial?: (partialText: string) => void,
+  ): Promise<{ text: string; latencyMs: number; ttftMs?: number }> {
     const startedAt = Date.now();
     const id = `apple_${++this.reqCounter}`;
 
-    return new Promise<CompletionResult>((resolve, reject) => {
+    return new Promise((resolve, reject) => {
       if (signal.aborted) {
         reject(new Error('Aborted'));
         return;
@@ -39,6 +79,7 @@ export class AppleEngine implements CompletionEngine {
 
       let accumulated = '';
       let settled = false;
+      let firstDeltaAt: number | null = null;
 
       const cleanup = () => {
         this.helper.off('message', onMsg);
@@ -56,10 +97,9 @@ export class AppleEngine implements CompletionEngine {
       const onMsg = (msg: HelperMessage) => {
         if (settled) return;
         if (msg.t === 'fm.delta' && msg.id === id) {
+          if (firstDeltaAt === null) firstDeltaAt = Date.now();
           accumulated += msg.text;
-          if (onPartial) {
-            onPartial(accumulated);
-          }
+          if (onPartial) onPartial(accumulated);
           return;
         }
         if (msg.t === 'fm.done' && msg.id === id) {
@@ -68,7 +108,7 @@ export class AppleEngine implements CompletionEngine {
           resolve({
             text: accumulated,
             latencyMs: Date.now() - startedAt,
-            engine: 'apple',
+            ttftMs: firstDeltaAt === null ? undefined : firstDeltaAt - startedAt,
           });
           return;
         }
@@ -85,10 +125,10 @@ export class AppleEngine implements CompletionEngine {
       this.helper.send({
         c: 'fm.generate',
         id,
-        instructions: buildAppleInstructions(req.length),
-        prompt: buildAppleUserPrompt(req),
-        maxTokens: maxTokensForLength(req.length),
-        temperature: 0.2,
+        instructions: args.instructions,
+        prompt: args.prompt,
+        maxTokens: args.maxTokens,
+        temperature: args.temperature,
       });
     });
   }

@@ -8,9 +8,11 @@ import type { AppSettings, SettingsRepo } from './db/repos/settings';
 import type { SnippetsRepo } from './db/repos/snippets';
 import type { VocabKind, VocabRepo } from './db/repos/vocab';
 import type { HelperBridge } from './helper/HelperBridge';
+import { PROMPT_VERSION } from './engines/prompts';
 import type { WritingRecorder } from './personal/Recorder';
 import type { BatteryMonitor } from './power/Battery';
 import { inferAppKind, type AppRulesService } from './rules/AppRules';
+import { GUARD_VERSION } from './suggest/quality';
 
 /** Must match `appId` in electron-builder.yml. */
 const APP_BUNDLE_ID = 'dev.typenflow.app';
@@ -228,9 +230,15 @@ export function registerIpcHandlers(deps: IpcDeps): void {
       tabAcceptsWholeLine: settings.tabAcceptsWholeLine,
       learnEnabled: settings.learn,
       screenContextEnabled: settings.screenContext,
+      chatContextEnabled: settings.chatContext,
+      verifySuggestions: settings.verifySuggestions,
+      adaptivePrecision: settings.adaptivePrecision,
       learnedSamples: samplesRepo.count(),
       todayStats: stats.today,
       latency: stats.latency,
+      promptVersion: PROMPT_VERSION,
+      guardVersion: GUARD_VERSION,
+      quality: eventsRepo.getDiagnosticsSummary(),
     };
   });
 }

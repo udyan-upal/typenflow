@@ -909,6 +909,13 @@ export default function App() {
                   }}
                 />
 
+                <ToggleRow
+                  label="Chat history context"
+                  description="For chat and mail only: reads the visible messages in the window into RAM so short replies have something to answer. Never saved or sent anywhere."
+                  checked={settings.chatContext}
+                  onChange={(v) => void patchSettings({ chatContext: v })}
+                />
+
                 {settings.screenContext && !status.screenTrusted && (
                   <div
                     className="tf-row flex items-center gap-3.5 px-5 py-3.5"
@@ -1961,6 +1968,18 @@ function DiagnosticsView({
   const latency = stats?.latency;
   const electron = String(diagnostics?.electron ?? status.electronVersion ?? '—');
   const node = String(diagnostics?.node ?? '—');
+  const quality = diagnostics?.quality as
+    | {
+        todayDrops?: Array<{ reason: string; count: number }>;
+        ttft?: { p50Ms: number; p95Ms: number; sampleCount: number };
+      }
+    | undefined;
+  const drops = quality?.todayDrops ?? [];
+  const totalDrops = drops.reduce((sum, drop) => sum + drop.count, 0);
+  const topDrop = [...drops].sort((a, b) => b.count - a.count)[0];
+  const ttft = quality?.ttft;
+  const promptVersion = String(diagnostics?.promptVersion ?? '—');
+  const guardVersion = String(diagnostics?.guardVersion ?? '—');
 
   return (
     <>
@@ -2123,6 +2142,36 @@ function DiagnosticsView({
               </div>
             </div>
           ))}
+        </div>
+      </Card>
+
+      <SectionLabel>Suggestion quality</SectionLabel>
+      <Card>
+        <div className="tf-kv">
+          <span style={{ color: 'var(--text-secondary)' }}>
+            First word shown
+            <span className="mt-px block text-[11.5px]" style={{ color: 'var(--text-tertiary)' }}>
+              time to first painted word
+            </span>
+          </span>
+          <span>
+            {ttft?.sampleCount ? `${ttft.p50Ms} ms p50 · ${ttft.p95Ms} ms p95` : 'No data yet'}
+          </span>
+        </div>
+        <div className="tf-kv">
+          <span style={{ color: 'var(--text-secondary)' }}>
+            Silent drops today
+            <span className="mt-px block text-[11.5px]" style={{ color: 'var(--text-tertiary)' }}>
+              {topDrop ? `mostly ${topDrop.reason}` : 'suggestions withheld on purpose'}
+            </span>
+          </span>
+          <span className="tabular-nums">{totalDrops.toLocaleString()}</span>
+        </div>
+        <div className="tf-kv">
+          <span style={{ color: 'var(--text-secondary)' }}>Prompt · guard</span>
+          <span className="text-xs" style={{ fontFamily: 'var(--font-mono)' }}>
+            {promptVersion} · {guardVersion}
+          </span>
         </div>
       </Card>
 

@@ -24,6 +24,9 @@ export interface AppSettings {
   emoji: boolean;
   learn: boolean;
   screenContext: boolean;
+  chatContext: boolean;
+  verifySuggestions: boolean;
+  adaptivePrecision: boolean;
   retentionDays: number;
   codeEditors: CodeEditorMode;
   terminalAgents: boolean;
@@ -47,6 +50,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   emoji: false,
   learn: false,
   screenContext: false,
+  chatContext: false,
+  verifySuggestions: false,
+  adaptivePrecision: false,
   retentionDays: 90,
   codeEditors: 'off',
   terminalAgents: true,

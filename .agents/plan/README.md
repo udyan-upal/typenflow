@@ -33,6 +33,32 @@ Definition of success:
 
 Read in that order.
 
+## Implementation status
+
+Landed:
+
+| Phase | What is in the code |
+| --- | --- |
+| P0 | `src/main/suggest/quality.ts` (stream gate + final verdict, 3-gram/overlap echo detection, skip sentinel), normalized echo repair in `postprocess.ts`, versioned cache with 5-minute negative tombstones, precision gates (`search-field`, `url-or-email`, `short-partial-word`, `no-new-info`, `recent-drop-jitter`), `reason`/`ttft_ms` telemetry (migration `002`), `typed_over` vs `cancelled_by_edit` |
+| P1 | `src/main/context/build.ts` (sentence stage, 1200-char budget, next-line paragraph, capped style/vocab), `SamplesRepo.listRecentByKind` + `WritingRecorder.recentSamplesFor`, delimited prompt blocks |
+| P2 | Static kind-agnostic instructions (standby session stays warm), per-kind tone/cap/temperature in the user prompt, `effectiveWordBudget`, token math, paint buffering (2 words / clause / 300 ms, instant on `fm.done`), stream dedupe |
+| P3 | `native/helper/TranscriptReader.swift` + `transcript` message, opt-in `chatContext` setting with Settings copy, kind-gated (chat/mail) and RAM-only |
+| P4 | Risk-gated verification pass behind `verifySuggestions` (400 ms budget, dark), in-memory adaptive precision behind `adaptivePrecision` (dark), diagnostics: drop reasons, `ttft` p50/p95, prompt/guard version |
+
+Verification:
+
+```bash
+pnpm test          # includes the 43-case golden corpus and engine integration tests
+pnpm run typecheck
+pnpm run check
+pnpm run build:helper && ./build/typenflow-helper --selftest
+```
+
+Not included yet: the Layer B live runner (`scripts/eval-suggestions.ts`, `--compare`) and the
+human-rated A/B sheet. They need a macOS 26 machine with Apple Intelligence; the protocol in
+[`03-eval-harness.md`](./03-eval-harness.md) is unchanged and should still gate prompt edits.
+
+
 ## The one-line diagnosis
 
 The model is asked to continue a sentence using almost no context (the last ~1500 chars

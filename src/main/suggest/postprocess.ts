@@ -1,4 +1,7 @@
 import type { SuggestionLength } from '../db/repos/settings';
+import { normalizeForMatch } from './quality';
+
+export { normalizeForMatch } from './quality';
 
 // Common standalone function words that are rarely mid-word suffixes when followed by a space.
 // Used when the model omits a leading space after a completed word (e.g. "screen" + "of the display").
@@ -69,11 +72,6 @@ export function extractPartialWord(before: string): string {
   return match ? match[1] : '';
 }
 
-function extractLastWord(before: string): string {
-  const match = before.trimEnd().match(/([A-Za-z0-9'_'-]+)$/);
-  return match ? match[1] : '';
-}
-
 function stripQuotes(text: string): string {
   const leading = text.match(/^[ \t]*/)?.[0] ?? '';
   let body = text.slice(leading.length);
@@ -87,51 +85,75 @@ function stripQuotes(text: string): string {
   return leading + body;
 }
 
+interface WordSpan {
+  norm: string;
+  end: number;
+}
+
+/** Whitespace words with their normalized form and the offset just past each word. */
+function wordSpans(text: string): WordSpan[] {
+  const spans: WordSpan[] = [];
+  const re = /\S+/g;
+  let match = re.exec(text);
+  while (match !== null) {
+    const norm = normalizeForMatch(match[0]);
+    // A token made only of punctuation ("?", "--") carries no words to compare.
+    if (norm) spans.push({ norm, end: match.index + match[0].length });
+    match = re.exec(text);
+  }
+  return spans;
+}
+
+/**
+ * Repair pass for a model that restates the tail of the user's text before continuing.
+ * Runs on normalized words so casing and punctuation differences do not slip through,
+ * but returns the *original* remainder so the suggestion keeps its spacing.
+ */
 function stripPrefixEcho(
   raw: string,
   before: string,
 ): { text: string; strippedPartialWord: boolean } {
   if (!before || !raw) return { text: raw, strippedPartialWord: false };
-  let out = raw.replace(BLOCK_CURSOR_RE, '');
 
+  let out = raw.replace(BLOCK_CURSOR_RE, '');
   // Strip common chat-model prefixes like "-> " or "Continuation: "
   out = out.replace(/^\s*(?:->|→|Continuation:)\s*/i, (m) => (/^\s/.test(m) ? ' ' : ''));
 
-  // 1. Exact tail overlap (4..60 chars)
-  const maxCheck = Math.min(60, before.length, out.length);
-  for (let len = maxCheck; len >= 4; len--) {
-    const tail = before.slice(-len);
-    if (out.startsWith(tail)) {
-      return { text: out.slice(len), strippedPartialWord: false };
+  const leading = out.match(/^[ \t]*/)?.[0] ?? '';
+  const body = out.slice(leading.length);
+  const beforeSpans = wordSpans(before);
+  const bodySpans = wordSpans(body);
+
+  // 1. Whole-word echo of the last N words (case-insensitive). A single short word is
+  //    left alone so a legitimate " the …" continuation is not mangled.
+  const maxK = Math.min(12, beforeSpans.length, bodySpans.length);
+  for (let k = maxK; k >= 1; k--) {
+    const beforeTail = beforeSpans
+      .slice(-k)
+      .map((s) => s.norm)
+      .join(' ');
+    const bodyHead = bodySpans
+      .slice(0, k)
+      .map((s) => s.norm)
+      .join(' ');
+    if (!beforeTail || beforeTail !== bodyHead) continue;
+    if (k === 1) {
+      if (bodySpans.length < 2) continue;
+      if (bodySpans[0].norm.length < 3) continue;
     }
+    return { text: body.slice(bodySpans[k - 1].end), strippedPartialWord: false };
   }
 
-  // 2. Repeated last word (handles both "commit" -> "commit now" AND "commit" -> " commit" / " commit now")
-  const lastWord = extractLastWord(before);
-  if (lastWord.length >= 2) {
-    const trimmedLeading = out.replace(/^\s+/, '');
-    const lowerTrimmed = trimmedLeading.toLowerCase();
-    const lowerLast = lastWord.toLowerCase();
-
-    if (lowerTrimmed === lowerLast) {
-      // Pure duplicate of the last word (e.g. "commit" -> "commit" or " commit")
-      return { text: '', strippedPartialWord: false };
-    }
-
-    if (
-      lowerTrimmed.startsWith(lowerLast) &&
-      trimmedLeading.length > lastWord.length &&
-      /[\s,.;:!?)]/.test(trimmedLeading[lastWord.length])
-    ) {
-      // Model echoed the last word followed by a separator + continuation (e.g. "commit" -> " commit now")
-      return { text: trimmedLeading.slice(lastWord.length), strippedPartialWord: false };
-    }
+  // 2. Pure duplicate of the last word ("commit" -> "commit" / " commit")
+  const lastNorm = beforeSpans[beforeSpans.length - 1]?.norm ?? '';
+  if (lastNorm && normalizeForMatch(body) === lastNorm) {
+    return { text: '', strippedPartialWord: false };
   }
 
-  // 3. Partial word echo right at caret (e.g. "comm" -> "commit now" => "it now")
+  // 3. Partial word echo right at the caret (e.g. "comm" -> "commit now" => "it now")
   const partial = extractPartialWord(before);
-  if (partial.length >= 2 && out.toLowerCase().startsWith(partial.toLowerCase())) {
-    return { text: out.slice(partial.length), strippedPartialWord: true };
+  if (partial.length >= 2 && body.toLowerCase().startsWith(partial.toLowerCase())) {
+    return { text: body.slice(partial.length), strippedPartialWord: true };
   }
 
   return { text: out, strippedPartialWord: false };
@@ -165,14 +187,21 @@ function repeatsLastWords(before: string, suggestion: string): boolean {
   return false;
 }
 
-function trimToLength(text: string, length: SuggestionLength): string {
+function countWords(text: string): number {
+  const trimmed = text.trim();
+  return trimmed ? trimmed.split(/\s+/).length : 0;
+}
+
+function trimToLength(text: string, length: SuggestionLength, maxWords?: number): string {
+  const cap = maxWords ?? (length === 'sentence' ? 18 : length === 'short' ? 3 : 8);
+
   if (length === 'sentence') {
     const match = text.match(/^([\s\S]*?[.?!])(?:\s|$)/);
-    if (match) return match[1];
-    return takeWords(text, 18);
+    if (match && countWords(match[1]) <= cap) return match[1];
+    return takeWords(text, cap);
   }
-  const maxWords = length === 'short' ? 3 : 8;
-  return takeWords(text, maxWords);
+
+  return takeWords(text, cap);
 }
 
 function takeWords(text: string, maxWords: number): string {
@@ -206,6 +235,7 @@ export function postProcessSuggestion(
   raw: string,
   before: string,
   length: SuggestionLength,
+  maxWords?: number,
 ): string {
   if (!raw) return '';
 
@@ -255,8 +285,8 @@ export function postProcessSuggestion(
     );
   }
 
-  // 5. Cut to configured suggestion length
-  text = trimToLength(text, length);
+  // 5. Cut to configured suggestion length (kind-aware cap wins when provided)
+  text = trimToLength(text, length, maxWords);
 
   // 6. Drop empty, punctuation-only, or repeated words
   const trimmed = text.trim();

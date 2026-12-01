@@ -19,6 +19,9 @@ export interface AppSettings {
   emoji: boolean;
   learn: boolean;
   screenContext: boolean;
+  chatContext: boolean;
+  verifySuggestions: boolean;
+  adaptivePrecision: boolean;
   retentionDays: number;
   codeEditors: CodeEditorMode;
   terminalAgents: boolean;

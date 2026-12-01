@@ -1,5 +1,13 @@
-import type { CompletionRequest } from './types';
+import type { AppKind } from '../db/repos/appRules';
 import type { SuggestionLength } from '../db/repos/settings';
+import type { SuggestionContext } from '../context/build';
+import type { CompletionRequest } from './types';
+
+/**
+ * Version the prompt explicitly. It feeds the suggestion cache key, so a prompt edit can
+ * never keep serving text produced by the previous instructions.
+ */
+export const PROMPT_VERSION = 'p2-kind-policy-1';
 
 export function maxWordsForLength(length: SuggestionLength): number {
   switch (length) {
@@ -12,68 +20,192 @@ export function maxWordsForLength(length: SuggestionLength): number {
   }
 }
 
-export function maxTokensForLength(length: SuggestionLength): number {
-  switch (length) {
-    case 'short':
-      return 10;
-    case 'medium':
-      return 20;
-    case 'sentence':
-      return 36;
-  }
+interface KindPolicy {
+  tone: string;
+  wordCap: number;
+  temperature: number;
+  examples: Array<{ stage: string; continuation: string }>;
 }
 
-export function buildAppleInstructions(length: SuggestionLength): string {
-  const maxWords = maxWordsForLength(length);
+export const KIND_POLICY: Record<AppKind, KindPolicy> = {
+  chat: {
+    tone: 'casual, contractions, often lowercase, no sign-off',
+    wordCap: 4,
+    temperature: 0.15,
+    examples: [
+      { stage: 'that build is finally green ', continuation: ' so we can ship tonight' },
+      { stage: 'on my way, just need to ', continuation: ' grab my laptop' },
+    ],
+  },
+  mail: {
+    tone: 'polite, complete clause, no greeting unless STAGE is one',
+    wordCap: 6,
+    temperature: 0.2,
+    examples: [
+      { stage: 'Thanks for sending over the ', continuation: ' updated proposal' },
+      { stage: 'Could you confirm whether ', continuation: ' the invoice was approved' },
+    ],
+  },
+  notes: {
+    tone: 'terse; a bullet continuation only if STAGE is a bullet',
+    wordCap: 8,
+    temperature: 0.2,
+    examples: [
+      { stage: 'Next step: ', continuation: ' wire the settings toggle' },
+      { stage: 'Open question — ', continuation: ' do we keep the cache warm' },
+    ],
+  },
+  browser: {
+    tone: 'neutral prose, no marketing filler',
+    wordCap: 8,
+    temperature: 0.2,
+    examples: [
+      { stage: 'The main tradeoff is ', continuation: ' latency against accuracy' },
+      { stage: 'In practice this means ', continuation: ' the cache stays small' },
+    ],
+  },
+  doc: {
+    tone: 'neutral prose, no marketing filler',
+    wordCap: 8,
+    temperature: 0.2,
+    examples: [
+      { stage: 'The main tradeoff is ', continuation: ' latency against accuracy' },
+      { stage: 'In practice this means ', continuation: ' the cache stays small' },
+    ],
+  },
+  terminal: {
+    tone: 'command fragment only, no prose',
+    wordCap: 4,
+    temperature: 0.15,
+    examples: [
+      { stage: 'git commit -m ', continuation: '"fix the cache key"' },
+      { stage: 'pnpm exec vitest run ', continuation: ' tests/quality.test.ts' },
+    ],
+  },
+  code: {
+    tone: 'short technical phrase, no prose',
+    wordCap: 4,
+    temperature: 0.15,
+    examples: [
+      { stage: 'refactor the ', continuation: ' suggestion cache' },
+      { stage: 'why does ', continuation: ' this test fail' },
+    ],
+  },
+  other: {
+    tone: 'neutral prose, match the register of STAGE',
+    wordCap: 8,
+    temperature: 0.2,
+    examples: [
+      { stage: 'The next step is ', continuation: ' to verify the guard' },
+      { stage: 'I think ', continuation: ' the simpler version wins' },
+    ],
+  },
+};
+
+/** Effective word cap: the user's length setting, clamped by the app kind. */
+export function effectiveWordBudget(length: SuggestionLength, kind: AppKind): number {
+  return Math.min(maxWordsForLength(length), KIND_POLICY[kind].wordCap);
+}
+
+export function maxTokensForWords(words: number): number {
+  return Math.ceil(words * 2.5) + 6;
+}
+
+export function temperatureForKind(kind: AppKind): number {
+  return KIND_POLICY[kind].temperature;
+}
+
+/**
+ * Static, kind-agnostic instructions. Keeping them identical across apps is what lets
+ * `AppleModelService` reuse its prewarmed standby session; kind hints live in the prompt.
+ */
+export function buildAppleInstructions(): string {
   return [
-    'You are an inline autocomplete engine for macOS.',
-    'Predict ONLY the next words that naturally continue what the user has already typed, starting immediately at the end of the text before the cursor.',
-    'Strict rules:',
-    '1. NEVER repeat the last word or phrase before the cursor.',
-    '2. Output ONLY the raw continuation — no quotes, no cursor symbols, no commentary, no labels, no markdown.',
-    '3. Include a leading space when starting a new word after a completed word; omit the leading space only when finishing a partial word or adding punctuation.',
-    '4. Match the exact context, topic, language, tone, and casing of the existing text and window title.',
-    '5. If the text before the cursor ends a sentence (. ! ?), begin a new sentence with a capital letter.',
-    `6. Stay on a single line and keep it concise (max ${maxWords} words).`,
-    'Examples:',
-    'Text before cursor: "Thanks for send" -> ing over the updated slides',
-    'Text before cursor: "commit" ->  the latest changes and push',
-    'Text before cursor: "Used with purpose. " -> It helps you stay focused.',
+    'You are an inline autocomplete engine. You continue the text the user is typing.',
+    'You receive DATA blocks:',
+    '- CONTEXT: background only. Never copy, quote or paraphrase it.',
+    '- STAGE: the text that ends at the cursor. Continue from its exact end.',
+    'Rules:',
+    '1. Output only the continuation: no quotes, labels, commentary, URLs or emoji.',
+    '2. Never repeat words that already appear at the end of STAGE.',
+    '3. One clause, one line. Respect MAX_WORDS.',
+    '4. Add a leading space only when starting a new word; omit it when finishing the word at the cursor.',
+    '5. Match the language, register, casing and punctuation of STAGE.',
+    '6. If there is no clear, useful continuation, output exactly <skip>.',
   ].join('\n');
 }
 
+function fallbackStage(before: string): string {
+  return (before.trimEnd().split('\n').pop() ?? before).slice(-400).trim();
+}
+
 export function buildAppleUserPrompt(req: CompletionRequest): string {
+  const kind = req.app.kind;
+  const policy = KIND_POLICY[kind];
+  const maxWords = effectiveWordBudget(req.length, kind);
+  const context: SuggestionContext | undefined = req.context;
+
   const lines: string[] = [];
-  const appLabel = req.app.name || req.app.bundleId;
-  lines.push(`App: ${appLabel} (${req.app.kind})`);
+  lines.push('TASK: continue STAGE from its exact end.');
+  lines.push(`APP: ${req.app.name || req.app.bundleId} (${kind})`);
+  lines.push(`TONE: ${policy.tone}`);
+  lines.push(`MAX_WORDS: ${maxWords}`);
+  lines.push('');
 
-  if (req.app.windowTitle && req.app.windowTitle.trim().length > 0) {
-    lines.push(`Window: ${req.app.windowTitle.trim().slice(0, 120)}`);
+  const contextLines: string[] = [];
+  const windowTitle = context?.meta.windowTitle ?? req.app.windowTitle ?? '';
+  if (windowTitle.trim()) contextLines.push(`Window: ${windowTitle.trim().slice(0, 120)}`);
+  if (req.personal.aboutMe?.trim()) {
+    contextLines.push(`Author: ${req.personal.aboutMe.trim().slice(0, 200)}`);
+  }
+  if (context?.meta.hint) contextLines.push(`Field: ${context.meta.hint}`);
+  if (context?.external?.text.trim()) {
+    const label = context.external.source === 'transcript' ? 'Message history' : 'Visible screen';
+    contextLines.push(`${label}: ${context.external.text.trim()}`);
+  }
+  if (context?.afterParagraph) {
+    contextLines.push(`Text after the current line: ${context.afterParagraph}`);
+  }
+  const style = context?.style ?? [];
+  if (style.length > 0) contextLines.push(`Writing samples: ${style.join(' | ')}`);
+  const vocab = context?.vocab ?? req.personal.vocab ?? [];
+  if (vocab.length > 0) contextLines.push(`Preferred terms: ${vocab.slice(0, 12).join(', ')}`);
+  const legacyExternal = !context?.external && req.screenContext?.trim();
+  if (legacyExternal)
+    contextLines.push(`Visible screen: ${req.screenContext?.trim().slice(0, 800)}`);
+
+  if (contextLines.length > 0) {
+    lines.push('CONTEXT (background only; never copy from it):');
+    lines.push(...contextLines);
+    lines.push('');
   }
 
-  if (req.personal.aboutMe && req.personal.aboutMe.trim().length > 0) {
-    lines.push(`Author: ${req.personal.aboutMe.trim().slice(0, 200)}`);
-  }
+  const stage = (context?.stage ?? fallbackStage(req.before)).trim();
+  lines.push('STAGE (text ending at the cursor):');
+  lines.push(stage);
+  lines.push('');
 
-  if (req.personal.vocab.length > 0) {
-    lines.push(`Preferred terms: ${req.personal.vocab.slice(0, 30).join(', ')}`);
+  lines.push('Examples:');
+  for (const example of policy.examples) {
+    lines.push(`STAGE: "${example.stage}" -> "${example.continuation.trim()}"`);
   }
-
-  if (req.screenContext && req.screenContext.trim().length > 0) {
-    lines.push(
-      `Visible screen context (for background understanding only): ${req.screenContext.trim().slice(0, 800)}`,
-    );
+  if (kind === 'chat' || kind === 'mail') {
+    lines.push('STAGE: "1.32PB of data opensourced by nvidia. guess what ? " -> <skip>');
   }
-
-  const beforeTail = req.before.slice(-1500);
-  const afterHead = req.after.slice(0, 300);
-
-  lines.push(`Text before cursor: ${beforeTail}`);
-  if (afterHead.trim().length > 0) {
-    lines.push(`Text after cursor: ${afterHead}`);
-  }
-  lines.push(
-    'Continue directly from the end of "Text before cursor" without repeating the last word:',
-  );
+  lines.push('Output the continuation now:');
   return lines.join('\n');
+}
+
+export function buildVerifyPrompt(req: CompletionRequest, candidate: string): string {
+  const stage = (req.context?.stage ?? fallbackStage(req.before)).trim();
+  return [
+    'Decide whether CANDIDATE is a natural next few words immediately continuing STAGE.',
+    'Answer only YES or NO.',
+    '',
+    'STAGE:',
+    stage,
+    '',
+    'CANDIDATE:',
+    candidate.trim(),
+  ].join('\n');
 }

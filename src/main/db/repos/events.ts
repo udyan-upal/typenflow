@@ -8,7 +8,22 @@ export type SuggestionEventType =
   | 'typo_fix'
   | 'emoji'
   | 'dismissed'
-  | 'typed_over';
+  | 'typed_over'
+  | 'cancelled_by_edit'
+  | 'dropped';
+
+export interface DiagnosticsSummary {
+  todayDrops: Array<{ reason: string; count: number }>;
+  ttft: { p50Ms: number; p95Ms: number; sampleCount: number };
+  latency: { p50Ms: number; p95Ms: number; sampleCount: number };
+  perApp: Array<{
+    bundleId: string;
+    shown: number;
+    accepted: number;
+    typedOver: number;
+    acceptanceRate: number;
+  }>;
+}
 
 export interface DailyStatRow {
   day: string;
@@ -73,11 +88,14 @@ export class EventsRepo {
     words?: number;
     chars?: number;
     latencyMs?: number;
+    ttftMs?: number;
+    reason?: string;
   }): void {
     const ts = Date.now();
     const words = entry.words ?? 0;
     const chars = entry.chars ?? 0;
     const latency = entry.latencyMs ?? null;
+    const ttft = entry.ttftMs ?? null;
     const day = dayKey(ts);
 
     const isShown = entry.type === 'shown' ? 1 : 0;
@@ -93,10 +111,20 @@ export class EventsRepo {
     runInTransaction(this.db, () => {
       this.db
         .prepare(
-          `INSERT INTO events (ts, bundle_id, engine, type, words, chars, latency_ms)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO events (ts, bundle_id, engine, type, words, chars, latency_ms, ttft_ms, reason)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-        .run(ts, entry.bundleId, entry.engine, entry.type, words, chars, latency);
+        .run(
+          ts,
+          entry.bundleId,
+          entry.engine,
+          entry.type,
+          words,
+          chars,
+          latency,
+          ttft,
+          entry.reason ?? null,
+        );
 
       this.db
         .prepare(
@@ -219,6 +247,85 @@ export class EventsRepo {
         p95Ms: percentile(sortedLatencies, 95),
         sampleCount: sortedLatencies.length,
       },
+    };
+  }
+
+  /** Today's drop reasons, streaming latency, and per-app acceptance. No text is stored. */
+  getDiagnosticsSummary(): DiagnosticsSummary {
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const todayTs = startOfToday.getTime();
+    const weekTs = todayTs - 6 * 24 * 60 * 60 * 1000;
+
+    const dropRows = this.db
+      .prepare(
+        `SELECT COALESCE(reason, 'unknown') AS reason, COUNT(*) AS count
+         FROM events
+         WHERE type = 'dropped' AND ts >= ?
+         GROUP BY reason
+         ORDER BY count DESC`,
+      )
+      .all(todayTs) as Array<{ reason: string; count: number }>;
+
+    const ttftRows = this.db
+      .prepare(
+        `SELECT ttft_ms
+         FROM events
+         WHERE ttft_ms IS NOT NULL AND ttft_ms > 0
+         ORDER BY ts DESC
+         LIMIT 500`,
+      )
+      .all() as Array<{ ttft_ms: number }>;
+    const sortedTtft = ttftRows.map((r) => r.ttft_ms).sort((a, b) => a - b);
+
+    const latencyRows = this.db
+      .prepare(
+        `SELECT latency_ms
+         FROM events
+         WHERE latency_ms IS NOT NULL AND latency_ms > 0
+         ORDER BY ts DESC
+         LIMIT 500`,
+      )
+      .all() as Array<{ latency_ms: number }>;
+    const sortedLatency = latencyRows.map((r) => r.latency_ms).sort((a, b) => a - b);
+
+    const appRows = this.db
+      .prepare(
+        `SELECT bundle_id,
+                SUM(CASE WHEN type = 'shown' THEN 1 ELSE 0 END) AS shown,
+                SUM(CASE WHEN type IN ('accept_word','accept_all','accept_alt','typo_fix','emoji') THEN 1 ELSE 0 END) AS accepted,
+                SUM(CASE WHEN type = 'typed_over' THEN 1 ELSE 0 END) AS typed_over
+         FROM events
+         WHERE ts >= ?
+         GROUP BY bundle_id
+         ORDER BY shown DESC`,
+      )
+      .all(weekTs) as Array<{
+      bundle_id: string | null;
+      shown: number;
+      accepted: number;
+      typed_over: number;
+    }>;
+
+    return {
+      todayDrops: dropRows,
+      ttft: {
+        p50Ms: percentile(sortedTtft, 50),
+        p95Ms: percentile(sortedTtft, 95),
+        sampleCount: sortedTtft.length,
+      },
+      latency: {
+        p50Ms: percentile(sortedLatency, 50),
+        p95Ms: percentile(sortedLatency, 95),
+        sampleCount: sortedLatency.length,
+      },
+      perApp: appRows.map((row) => ({
+        bundleId: row.bundle_id ?? '',
+        shown: row.shown,
+        accepted: row.accepted,
+        typedOver: row.typed_over,
+        acceptanceRate: row.shown > 0 ? Math.round((row.accepted / row.shown) * 100) : 0,
+      })),
     };
   }
 }

@@ -21,6 +21,8 @@ export class WritingRecorder {
   private session: ActiveFieldSession | null = null;
   private idleTimer: NodeJS.Timeout | null = null;
   private readonly idleMs = 3000;
+  /** Decrypted style samples per app kind; invalidated whenever a new sample lands. */
+  private samplesCache = new Map<AppKind, string[]>();
 
   constructor(
     private readonly settingsRepo: SettingsRepo,
@@ -104,6 +106,7 @@ export class WritingRecorder {
         this.vocabRepo.upsertTerms(terms);
         this.syncIgnoreWords();
       }
+      this.samplesCache.delete(sess.appKind);
     } catch (err) {
       console.error('[WritingRecorder] Failed to save sample:', err);
     }
@@ -129,6 +132,33 @@ export class WritingRecorder {
   syncIgnoreWords(): void {
     const words = this.vocabRepo.getTopActiveTerms(80);
     this.helper.send({ c: 'ignoreWords', words });
+  }
+
+  /**
+   * Recent writing samples from the same app kind, used as style hints in the prompt.
+   * Opt-in: returns `[]` unless "Learn from my writing" is enabled.
+   */
+  recentSamplesFor(kind: AppKind, limit = 2): string[] {
+    if (limit <= 0) return [];
+    const settings = this.settingsRepo.getAll();
+    if (!settings.learn) return [];
+
+    const cached = this.samplesCache.get(kind);
+    if (cached) return cached.slice(0, limit);
+
+    const samples: string[] = [];
+    for (const row of this.samplesRepo.listRecentByKind(kind, 4)) {
+      try {
+        const text = this.crypto.decrypt(row.textEnc).replace(/\s+/g, ' ').trim();
+        if (text) samples.push(text.slice(0, 160));
+      } catch {
+        // Skip rows that cannot be decrypted (e.g. after a key reset)
+      }
+      if (samples.length >= 4) break;
+    }
+
+    this.samplesCache.set(kind, samples);
+    return samples.slice(0, limit);
   }
 
   pruneRetention(): number {
@@ -169,6 +199,7 @@ export class WritingRecorder {
     this.flush();
     this.samplesRepo.wipeAll();
     this.vocabRepo.wipeAll();
+    this.samplesCache.clear();
     this.syncIgnoreWords();
   }
 }
