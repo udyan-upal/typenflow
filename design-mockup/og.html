@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>typenflow — Open Graph image</title>
+    <!--
+      Rendered to site/assets/og.png at 1200×630 with headless Chrome:
+      "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+        --headless=new --hide-scrollbars --force-device-scale-factor=1 \
+        --window-size=1200,630 --screenshot=site/assets/og.png \
+        "file://$PWD/design-mockup/og.html"
+    -->
+    <style>
+      @font-face {
+        font-family: 'Hanken Grotesk';
+        font-style: normal;
+        font-display: block;
+        font-weight: 100 900;
+        src: url('../site/assets/hanken-grotesk.woff2') format('woff2');
+      }
+
+      :root {
+        --page: #f7f5f0;
+        --surface: #fdfbf7;
+        --ink: #1a1816;
+        --muted: #625c53;
+        --faint: #8c8478;
+        --accent: #b8865b;
+        --accent-ink: #8c5e37;
+        --line: rgba(26, 24, 22, 0.11);
+        --line-strong: rgba(26, 24, 22, 0.16);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 1200px;
+        height: 630px;
+        margin: 0;
+        overflow: hidden;
+      }
+
+      body {
+        font-family: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+        background: var(--page);
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .frame {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+        padding: 52px 64px 46px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow: hidden;
+      }
+
+      .frame::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(820px 540px at 88% 4%, rgba(184, 134, 91, 0.18), transparent 62%),
+          radial-gradient(640px 420px at 4% 104%, rgba(184, 134, 91, 0.08), transparent 60%);
+        pointer-events: none;
+      }
+
+      .top {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .logo {
+        width: 54px;
+        height: 54px;
+        border-radius: 14px;
+        box-shadow: 0 8px 20px -10px rgba(44, 32, 20, 0.45);
+      }
+
+      .wordmark {
+        font-size: 38px;
+        font-weight: 650;
+        letter-spacing: -0.045em;
+        line-height: 1;
+      }
+
+      .wordmark span {
+        font-weight: 470;
+        color: var(--faint);
+      }
+
+      .on-device {
+        margin-left: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 9px 16px;
+        border-radius: 999px;
+        border: 1px solid rgba(140, 94, 55, 0.24);
+        background: rgba(184, 134, 91, 0.09);
+        color: var(--accent-ink);
+        font-family: 'SF Mono', ui-monospace, Menlo, monospace;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+      }
+
+      .on-device i {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: var(--accent);
+      }
+
+      .mid {
+        position: relative;
+        display: grid;
+        grid-template-columns: 1fr 420px;
+        gap: 54px;
+        align-items: center;
+        padding-top: 4px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 78px;
+        line-height: 0.99;
+        letter-spacing: -0.05em;
+        font-weight: 630;
+      }
+
+      h1 em {
+        display: inline-block;
+        font-style: italic;
+        font-weight: 540;
+        color: var(--accent-ink);
+        padding-bottom: 0.08em;
+      }
+
+      .sub {
+        margin: 24px 0 0;
+        max-width: 27ch;
+        font-size: 25px;
+        line-height: 1.42;
+        color: var(--muted);
+        letter-spacing: -0.005em;
+      }
+
+      .demo {
+        position: relative;
+        padding: 20px 20px 17px;
+        border-radius: 20px;
+        background: var(--surface);
+        border: 1px solid var(--line-strong);
+        box-shadow:
+          0 30px 60px -34px rgba(52, 38, 22, 0.4),
+          inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        transform: rotate(-1.2deg);
+      }
+
+      .demo-bar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding-bottom: 13px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: rgba(26, 24, 22, 0.16);
+      }
+
+      .demo-title {
+        margin-left: 8px;
+        font-size: 14px;
+        letter-spacing: 0.01em;
+        color: var(--faint);
+      }
+
+      .demo-text {
+        margin: 16px 0 0;
+        font-size: 22px;
+        line-height: 1.5;
+        letter-spacing: -0.015em;
+        color: var(--ink);
+      }
+
+      .ghost {
+        color: var(--faint);
+        opacity: 0.7;
+      }
+
+      .caret {
+        display: inline-block;
+        width: 2px;
+        height: 1.02em;
+        margin-left: 1px;
+        vertical-align: -0.14em;
+        background: var(--accent);
+      }
+
+      .hint {
+        margin-top: 15px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+
+      .kbd {
+        padding: 4px 8px;
+        border-radius: 6px;
+        border: 1px solid var(--line-strong);
+        border-bottom-width: 2px;
+        background: #f3efe8;
+        font-family: 'SF Mono', ui-monospace, Menlo, monospace;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+
+      .bottom {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .chips {
+        display: flex;
+        gap: 10px;
+      }
+
+      .chip {
+        padding: 9px 16px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: rgba(253, 251, 247, 0.7);
+        font-size: 18px;
+        color: #4f4a42;
+        letter-spacing: -0.005em;
+      }
+
+      .url {
+        font-family: 'SF Mono', ui-monospace, Menlo, monospace;
+        font-size: 16px;
+        letter-spacing: 0.01em;
+        color: var(--faint);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frame">
+      <header class="top">
+        <img class="logo" src="../site/assets/logo.svg" width="54" height="54" alt="" />
+        <div class="wordmark">typen<span>flow</span></div>
+        <div class="on-device"><i></i>100% on-device</div>
+      </header>
+
+      <div class="mid">
+        <div>
+          <h1>AI suggestions.<br /><em>On your Mac.</em></h1>
+          <p class="sub">
+            System-wide autocomplete for macOS, powered by Apple Intelligence. Nothing you type
+            ever leaves the machine.
+          </p>
+        </div>
+
+        <div class="demo">
+          <div class="demo-bar">
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            <span class="demo-title">Notes — Q3 planning</span>
+          </div>
+          <p class="demo-text">
+            Thanks for the update. I’ll send the<span class="ghost">
+              final deck tomorrow morning.</span
+            ><span class="caret"></span>
+          </p>
+          <div class="hint"><span class="kbd">Tab</span> to accept</div>
+        </div>
+      </div>
+
+      <footer class="bottom">
+        <div class="chips">
+          <span class="chip">macOS 26+</span>
+          <span class="chip">Apple silicon</span>
+          <span class="chip">MIT licensed</span>
+        </div>
+        <span class="url">udyan-upal.github.io/typenflow</span>
+      </footer>
+    </div>
+    <script>
+      window.addEventListener('load', () => {
+        if (!location.search.includes('debug')) return;
+        const box = (selector) => {
+          const el = document.querySelector(selector);
+          if (!el) return null;
+          const r = el.getBoundingClientRect();
+          return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)];
+        };
+        document.body.dataset.metrics = JSON.stringify({
+          scrollWidth: document.documentElement.scrollWidth,
+          scrollHeight: document.documentElement.scrollHeight,
+          fontLoaded: document.fonts.check('20px "Hanken Grotesk"'),
+          h1: box('h1'),
+          sub: box('.sub'),
+          demo: box('.demo'),
+          bottom: box('.bottom'),
+        });
+      });
+    </script>
+  </body>
+</html>
