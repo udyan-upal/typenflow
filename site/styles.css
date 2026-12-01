@@ -239,16 +239,17 @@ ol {
   padding: 0 28px;
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 22px;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  margin-right: 10px;
+  margin-right: 4px;
   text-decoration: none;
-  font-size: 16px;
+  font-size: 20px;
+  white-space: nowrap;
 }
 
 .brand img {
@@ -271,7 +272,7 @@ ol {
 
 .nav-links {
   display: flex;
-  gap: 28px;
+  gap: 24px;
   margin-right: auto;
 }
 
