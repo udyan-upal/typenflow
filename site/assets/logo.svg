@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 38 38" fill="none">
+  <defs>
+    <linearGradient id="porcelain" x1="0" y1="0" x2="38" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FAF9F6"/>
+      <stop offset="100%" stop-color="#ECEAE2"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="0.5" width="37" height="37" rx="9" fill="url(#porcelain)" stroke="rgba(24,23,21,0.12)" stroke-width="1"/>
+  <circle cx="6.2" cy="19" r="1.6" fill="#18181B" opacity="0.26"/>
+  <circle cx="11.2" cy="19" r="1.7" fill="#18181B" opacity="0.58"/>
+  <path d="M15.2 19H21.2" stroke="#18181B" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M17.4 14.8L21.6 19L17.4 23.2" stroke="#18181B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="26" y="10.8" width="4.8" height="10.6" rx="2.4" fill="#B8865B"/>
+  <path d="M24.2 19.3C24.2 21.8 26.1 23.6 28.4 23.6C30.7 23.6 32.6 21.8 32.6 19.3" stroke="#18181B" stroke-width="1.7" stroke-linecap="round" opacity="0.85"/>
+  <path d="M28.4 23.6V27" stroke="#18181B" stroke-width="1.7" stroke-linecap="round" opacity="0.85"/>
+</svg>

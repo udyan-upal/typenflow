@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>typenflow — on-device autocomplete for macOS</title>
+    <meta
+      name="description"
+      content="System-wide AI autocomplete for macOS, powered by Apple Intelligence. Ghost text in any app, generated on-device, with no account and no cloud."
+    />
+    <meta name="theme-color" content="#f8f7f4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#161412" media="(prefers-color-scheme: dark)" />
+    <meta property="og:title" content="typenflow — on-device autocomplete for macOS" />
+    <meta
+      property="og:description"
+      content="Ghost text in any app, powered by Apple Intelligence. Free, open source, and entirely on your Mac."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://udyan-upal.github.io/typenflow/" />
+    <meta property="og:image" content="https://udyan-upal.github.io/typenflow/assets/hero-keyboard.jpg" />
+    <link rel="icon" href="./assets/icon.png" sizes="512x512" />
+    <link rel="apple-touch-icon" href="./assets/icon.png" />
+    <link rel="preload" href="./assets/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./styles.css" />
+    <script>
+      document.documentElement.classList.add('js');
+      // If the deferred script never runs, reveal the content instead of hiding it.
+      setTimeout(function () {
+        if (!window.__typenflowReady) document.documentElement.classList.remove('js');
+      }, 2000);
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="nav">
+      <div class="nav-inner">
+        <a class="brand" href="./" aria-label="typenflow home">
+          <img src="./assets/logo.svg" width="30" height="30" alt="" />
+          <span>typenflow</span>
+        </a>
+        <nav class="nav-links" aria-label="Primary">
+          <a href="#features">Features</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#install">Install</a>
+        </nav>
+        <div class="nav-actions">
+          <a
+            class="icon-link"
+            href="https://github.com/udyan-upal/typenflow"
+            aria-label="typenflow on GitHub"
+          >
+            <svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true" focusable="false">
+              <path
+                fill="currentColor"
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
+              />
+            </svg>
+          </a>
+          <a class="btn btn-small" href="https://github.com/udyan-upal/typenflow/releases/latest">
+            Download for macOS
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="dot" aria-hidden="true"></span>macOS 26 · Apple silicon</p>
+          <h1>Type faster.<br /><em>Stay private.</em></h1>
+          <p class="lede">
+            System-wide autocomplete for macOS, powered by Apple Intelligence. Ghost text in every
+            app, on-device. Nothing you type leaves your Mac.
+          </p>
+          <div class="actions">
+            <a class="btn" href="https://github.com/udyan-upal/typenflow/releases/latest">
+              Download for macOS
+            </a>
+            <a
+              class="btn btn-quiet"
+              href="https://github.com/udyan-upal/typenflow"
+              rel="noopener"
+            >
+              View source
+            </a>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <!-- Photography: Unsplash (https://unsplash.com/photos/1517336714731-489689fd1ca8) -->
+          <figure class="photo">
+            <img
+              src="./assets/hero-keyboard.jpg"
+              alt="A laptop open on a desk in warm morning light"
+              width="1600"
+              height="1280"
+            />
+          </figure>
+
+          <div class="demo" id="demo" aria-label="Suggestion acceptance demo">
+            <div class="demo-bar" aria-hidden="true">
+              <span></span><span></span><span></span>
+              <p>Notes — Q3 planning</p>
+            </div>
+            <p class="demo-text">
+              Thanks for the update. I’ll send the<span class="ghost" id="ghost">
+                final deck tomorrow morning.</span
+              ><span class="caret" aria-hidden="true"></span>
+            </p>
+            <div class="demo-actions">
+              <button class="demo-btn" id="accept" type="button">Accept suggestion</button>
+              <span class="kbd">Tab</span>
+              <button class="demo-reset" id="reset" type="button" hidden>Reset</button>
+            </div>
+            <p class="demo-note" id="demo-note" role="status" aria-live="polite">
+              Click to accept. In the app, Tab does it.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="statement reveal">
+        <p class="statement-line">
+          It reads the field you’re already in.<br />
+          <span class="muted">It writes the next few words.</span>
+        </p>
+        <p class="statement-body">
+          No new editor, no sidebar, no window to manage. Typenflow lives in the menu bar and
+          appears where your cursor already is.
+        </p>
+        <ul class="apps" aria-label="Works with">
+          <li>Notes</li>
+          <li>Mail</li>
+          <li>Safari</li>
+          <li>Chrome</li>
+          <li>Slack</li>
+          <li>Notion</li>
+          <li>Obsidian</li>
+          <li>VS Code</li>
+        </ul>
+      </section>
+
+      <section class="features" id="features">
+        <div class="section-head reveal">
+          <h2>Built for the way you already type.</h2>
+          <p>
+            Small, deliberate features that stay out of the sentence until you want them.
+          </p>
+        </div>
+
+        <div class="bento">
+          <article class="cell cell-ink reveal">
+            <h3>Password fields stay off.</h3>
+            <p>
+              Secure inputs and known password managers are excluded by design, not by a setting
+              you can switch on by mistake.
+            </p>
+            <span class="off-mark" aria-hidden="true">OFF</span>
+          </article>
+
+          <article class="cell cell-snippets reveal">
+            <h3>Expand what you repeat.</h3>
+            <p>Define a trigger once, then let it finish the line anywhere you type.</p>
+            <div class="snippet">
+              <code>;sig</code>
+              <span>Best,<br />Udyan</span>
+            </div>
+          </article>
+
+          <article class="cell cell-battery reveal">
+            <h3>Battery mode asks first.</h3>
+            <p>Suggestions wait for <kbd>⌥ Tab</kbd> and stay shorter, so the Mac keeps its charge.</p>
+            <div class="meter" aria-hidden="true"><span></span></div>
+          </article>
+
+          <article class="cell cell-typo reveal">
+            <h3>Fix the typo in place.</h3>
+            <p>A small pill offers the correction. Tab applies it, Esc leaves it alone.</p>
+            <p class="typo-demo"><s>teh</s> <span aria-hidden="true">→</span> the</p>
+          </article>
+
+          <article class="cell cell-emoji reveal">
+            <h3>Type a name, get the glyph.</h3>
+            <p><code>:rocket</code> opens the picker without a trip to the emoji panel.</p>
+            <p class="emoji-demo" aria-hidden="true">:rocket <span>→</span> 🚀</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="privacy" id="privacy">
+        <!-- Photography: Unsplash (https://unsplash.com/photos/1455390582262-044cdead277a) -->
+        <figure class="photo photo-pen reveal">
+          <img
+            src="./assets/pen-paper.jpg"
+            alt="A pen resting on paper in soft daylight"
+            width="1400"
+            height="1051"
+          />
+        </figure>
+
+        <div class="privacy-copy reveal">
+          <h2>Private by architecture.</h2>
+          <p class="privacy-lede">
+            Completions run through Apple’s FoundationModels on your Mac. There is no account, no
+            telemetry, and no server to send a sentence to.
+          </p>
+
+          <dl class="guarantees">
+            <div>
+              <dt><span>01</span>On-device inference</dt>
+              <dd>Suggestions are generated locally. Typed text never leaves the machine.</dd>
+            </div>
+            <div>
+              <dt><span>02</span>Screen context in RAM</dt>
+              <dd>
+                Optional screen awareness is read once, kept in memory, and never written to disk.
+              </dd>
+            </div>
+            <div>
+              <dt><span>03</span>Encrypted personalization</dt>
+              <dd>
+                Learned vocabulary is stored with AES-256-GCM and a key held in the macOS Keychain.
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="install" id="install">
+        <div class="section-head reveal">
+          <h2>One download. Two minutes.</h2>
+          <p>Then it disappears into the menu bar until you need it.</p>
+        </div>
+
+        <div class="install-grid">
+          <ol class="steps reveal">
+            <li>
+              <h3>Download the DMG</h3>
+              <p>Grab the latest release for Apple silicon. macOS 26 with Apple Intelligence is required.</p>
+            </li>
+            <li>
+              <h3>Move it to Applications</h3>
+              <p>
+                This build is ad-hoc signed, so the first launch needs Right-click → Open, or the
+                quarantine command in the release notes.
+              </p>
+            </li>
+            <li>
+              <h3>Grant Accessibility</h3>
+              <p>
+                Typenflow asks once. Screen Recording is optional and only used for screen context.
+              </p>
+            </li>
+          </ol>
+
+          <aside class="requirements reveal" aria-label="Requirements">
+            <h3>Before you install</h3>
+            <ul>
+              <li><span>Apple silicon</span> M1 or later</li>
+              <li><span>macOS</span> 26 or later</li>
+              <li><span>Apple Intelligence</span> enabled in Settings</li>
+              <li><span>Permission</span> Accessibility, plus optional Screen Recording</li>
+            </ul>
+            <div class="req-links">
+              <a href="https://github.com/udyan-upal/typenflow/releases/latest">Release notes</a>
+              <a href="https://github.com/udyan-upal/typenflow#readme">Documentation</a>
+              <a href="https://github.com/udyan-upal/typenflow/blob/main/LICENSE">MIT license</a>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="closing reveal">
+        <img src="./assets/logo.svg" width="52" height="52" alt="" class="closing-mark" />
+        <h2>Write the next sentence.</h2>
+        <p>Free, open source, and entirely on your Mac.</p>
+        <a class="btn" href="https://github.com/udyan-upal/typenflow/releases/latest">
+          Download for macOS
+        </a>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <img src="./assets/logo.svg" width="26" height="26" alt="" />
+          <div>
+            <p class="footer-name">typenflow</p>
+            <p class="footer-note">Independent and open source under MIT.</p>
+          </div>
+        </div>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="https://github.com/udyan-upal/typenflow">GitHub</a>
+          <a href="https://github.com/udyan-upal/typenflow/releases">Releases</a>
+          <a href="https://github.com/udyan-upal/typenflow/blob/main/SECURITY.md">Security</a>
+          <a href="https://github.com/udyan-upal/typenflow/blob/main/LICENSE">License</a>
+        </nav>
+        <p class="footer-copy">© 2026 Udyan Saha Upal</p>
+      </div>
+    </footer>
+
+    <script src="./main.js" defer></script>
+  </body>
+</html>

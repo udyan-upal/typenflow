@@ -8,6 +8,8 @@
 
 Contributions are welcome — start with [CONTRIBUTING.md](./CONTRIBUTING.md).
 
+Website: **[udyan-upal.github.io/typenflow](https://udyan-upal.github.io/typenflow/)**
+
 ## Features
 
 * **Inline ghost-text suggestions** across macOS apps (Notes, Mail, Safari, Chrome, Arc, Slack, Notion, Obsidian, and more), matching the active field's font, falling back to a below-field floating pill when caret bounds are unavailable or near right edges, and hiding immediately on scroll.
@@ -182,6 +184,7 @@ type-n-flow/
 ├── docs/                 # macOS app compatibility matrix (docs/compat.md)
 ├── scripts/              # build-helper.sh, build-icon.sh, esbuild bundler (build.mjs), dev runner (dev.mjs)
 ├── tests/                # Vitest unit tests (suggestion, typo, alternatives, emoji, crypto)
+├── site/                 # Landing page served by GitHub Pages
 ├── .github/              # CI workflow, issue forms, and pull request template
 ├── electron-builder.yml  # macOS arm64 DMG/ZIP packaging configuration
 ├── CONTRIBUTING.md       # Setup, tests, and pull request guidelines
