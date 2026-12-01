@@ -379,103 +379,64 @@ export default function App() {
             </ul>
           </nav>
 
-          <div className="flex flex-col gap-3.5">
-          {/* Compact Icon Theme Switcher */}
-          <div>
-            <div
-              className="mb-2 px-1 text-[10.5px] font-semibold uppercase tracking-wider"
-              style={{ color: 'var(--text-tertiary)' }}
-            >
-              Appearance
-            </div>
-            <div
-              className="grid grid-cols-3 gap-1 rounded-[10px] p-1"
-              style={{
-                background: 'var(--surface-subtle)',
-                border: '1px solid var(--border)',
-              }}
-            >
-              {(
-                [
-                  {
-                    id: 'light',
-                    label: 'Light',
-                    icon: (
-                      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <circle cx="12" cy="12" r="4" />
-                        <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
-                      </svg>
-                    ),
-                  },
-                  {
-                    id: 'dark',
-                    label: 'Dark',
-                    icon: (
-                      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-                      </svg>
-                    ),
-                  },
-                  {
-                    id: 'system',
-                    label: 'Auto',
-                    icon: (
-                      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <rect x="2" y="3" width="20" height="14" rx="2" />
-                        <path d="M8 21h8M12 17v4" />
-                      </svg>
-                    ),
-                  },
-                ] as Array<{ id: ThemeMode; label: string; icon: React.ReactNode }>
-              ).map((item) => {
-                const active = (settings.theme ?? 'system') === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    title={item.label}
-                    onClick={() => void patchSettings({ theme: item.id })}
-                    className="flex items-center justify-center gap-1 rounded-[7px] py-1.5 text-[11px] font-medium transition-all duration-150"
-                    style={{
-                      background: active ? 'var(--surface)' : 'transparent',
-                      color: active ? 'var(--accent-text)' : 'var(--text-secondary)',
-                      boxShadow: active ? 'var(--pill-shadow)' : 'none',
-                    }}
-                  >
-                    {item.icon}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Identity: app mark, name, and on-device model status */}
           <div
-            className="flex items-center gap-2.5 px-1 pt-3"
-            style={{ borderTop: '1px solid var(--border)' }}
-            title={`Apple Intelligence · ${FM_LABEL[status.fm] ?? status.fm}`}
+            className="grid grid-cols-3 gap-1 rounded-[10px] p-1"
+            style={{
+              background: 'var(--surface-subtle)',
+              border: '1px solid var(--border)',
+            }}
           >
-            <span style={{ filter: 'drop-shadow(0 1px 1.5px rgba(24,22,19,0.12))' }}>
-              <BrandLogo size={26} />
-            </span>
-            <div className="min-w-0">
-              <div className="text-[12.5px] font-semibold leading-tight tracking-tight">Typenflow</div>
-              <div
-                className="mt-[3px] flex items-center gap-1.5 whitespace-nowrap text-[11px] leading-tight"
-                style={{ color: 'var(--text-tertiary)' }}
-              >
-                <span
-                  className="h-1.5 w-1.5 shrink-0 rounded-full"
-                  style={
-                    status.fm === 'available'
-                      ? { background: 'var(--success)', boxShadow: '0 0 0 2.5px var(--success-soft)' }
-                      : { background: 'var(--accent)', boxShadow: '0 0 0 2.5px var(--accent-soft)' }
-                  }
-                />
-                {status.fm === 'available' ? 'Apple Intelligence' : FM_LABEL[status.fm] ?? status.fm}
-              </div>
-            </div>
-          </div>
+            {(
+              [
+                {
+                  id: 'light',
+                  label: 'Light',
+                  icon: (
+                    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="4" />
+                      <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+                    </svg>
+                  ),
+                },
+                {
+                  id: 'dark',
+                  label: 'Dark',
+                  icon: (
+                    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                    </svg>
+                  ),
+                },
+                {
+                  id: 'system',
+                  label: 'Auto',
+                  icon: (
+                    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="2" y="3" width="20" height="14" rx="2" />
+                      <path d="M8 21h8M12 17v4" />
+                    </svg>
+                  ),
+                },
+              ] as Array<{ id: ThemeMode; label: string; icon: React.ReactNode }>
+            ).map((item) => {
+              const active = (settings.theme ?? 'system') === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  title={item.label}
+                  onClick={() => void patchSettings({ theme: item.id })}
+                  className="flex items-center justify-center gap-1 rounded-[7px] py-1.5 text-[11px] font-medium transition-all duration-150"
+                  style={{
+                    background: active ? 'var(--surface)' : 'transparent',
+                    color: active ? 'var(--accent-text)' : 'var(--text-secondary)',
+                    boxShadow: active ? 'var(--pill-shadow)' : 'none',
+                  }}
+                >
+                  {item.icon}
+                </button>
+              );
+            })}
           </div>
         </aside>
 
