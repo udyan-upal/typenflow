@@ -13,7 +13,7 @@ import {
 import { buildSuggestionContext } from '../src/main/context/build';
 import type { HelperContext } from '../src/main/helper/types';
 import { postProcessSuggestion } from '../src/main/suggest/postprocess';
-import { shouldSuggest, type GateHistory } from '../src/main/suggest/gates';
+import { shouldSuggest } from '../src/main/suggest/gates';
 import {
   assessFinal,
   GUARD_VERSION,
@@ -174,8 +174,6 @@ describe('postprocess echo repair', () => {
 });
 
 describe('precision gates', () => {
-  const history: GateHistory = {};
-
   it('blocks search fields by subrole and by description', () => {
     expect(
       shouldSuggest(makeCtx({ subrole: 'AXSearchField' }), DEFAULT_SETTINGS, allowedDecision)
@@ -217,13 +215,17 @@ describe('precision gates', () => {
     ).toBe(false);
   });
 
-  it('blocks repainting for a punctuation-only change', () => {
-    const ctx = makeCtx({ before: 'so we can ship ' });
-    expect(shouldSuggest(ctx, DEFAULT_SETTINGS, allowedDecision, history).pass).toBe(true);
+  it('blocks repainting for a punctuation-only change but allows a new word boundary', () => {
+    const spaced = makeCtx({ before: 'hey guy, did you check the ' });
     expect(
-      shouldSuggest(ctx, DEFAULT_SETTINGS, allowedDecision, {
-        lastRequestBefore: 'so we can ship',
-      }).reason,
+      shouldSuggest(spaced, DEFAULT_SETTINGS, allowedDecision, {
+        lastRequestBefore: 'hey guy, did you check the',
+      }).pass,
+    ).toBe(true);
+
+    const punct = makeCtx({ before: 'so,' });
+    expect(
+      shouldSuggest(punct, DEFAULT_SETTINGS, allowedDecision, { lastRequestBefore: 'so' }).reason,
     ).toBe('no-new-info');
   });
 
@@ -285,12 +287,34 @@ describe('prompt assembly', () => {
     const prompt = buildAppleUserPrompt(request);
     expect(prompt).toContain('MAX_WORDS: 4');
     expect(prompt).toContain('TONE: casual');
-    expect(prompt).toContain('CONTEXT (background only; never copy from it):');
+    expect(prompt).toContain('CONTEXT (background only; use it for names and topics');
     expect(prompt).toContain('Message history: the release is ready');
     expect(prompt).toContain('STAGE (text ending at the cursor):');
     expect(prompt).toContain('that build is finally green');
     expect(prompt).toContain('<skip>');
     expect(prompt).not.toContain('typenflow, typenflow');
+  });
+
+  it('puts a shared link in a REFERENCE block and points the task at it', () => {
+    const context = buildSuggestionContext({
+      before: 'hey guys, did you check the ',
+      after: '',
+      appName: 'Messages',
+      kind: 'chat',
+      external: {
+        source: 'screen',
+        text: 'nvidia /human-1m-100k-oss Storage Bucket huggingface.co',
+      },
+    });
+    const prompt = buildAppleUserPrompt({
+      ...request,
+      before: 'hey guys, did you check the ',
+      context,
+    });
+    expect(prompt).toContain('REFERENCE (the link or attachment the user is sharing):');
+    expect(prompt).toContain('make the message about REFERENCE');
+    expect(prompt).toContain('huggingface.co');
+    expect(buildAppleInstructions()).toContain('REFERENCE');
   });
 
   it('sizes the token budget from the effective word cap', () => {

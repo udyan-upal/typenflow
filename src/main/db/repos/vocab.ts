@@ -54,6 +54,20 @@ export class VocabRepo {
     return rows.map((r) => r.term);
   }
 
+  /** Terms the user explicitly pinned (or added by hand). Trustworthy by definition. */
+  listPinned(limit = 12): string[] {
+    const rows = this.db
+      .prepare(
+        `SELECT term
+         FROM vocab
+         WHERE blocked = 0 AND pinned = 1
+         ORDER BY last_seen DESC
+         LIMIT ?`,
+      )
+      .all(limit) as Array<{ term: string }>;
+    return rows.map((r) => r.term);
+  }
+
   upsertTerms(items: Array<{ term: string; kind: VocabKind }>): void {
     if (items.length === 0) return;
     const now = Date.now();

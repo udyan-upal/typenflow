@@ -26,8 +26,12 @@ export interface GateHistory {
 const SEARCH_FIELD_DESC_RE = /\b(search|address|url|find|filter|username|email|login)\b/i;
 const URL_TAIL_RE = /(https?:\/\/\S*|www\.\S*)$/i;
 const EMAIL_TAIL_RE = /\S+@\S*$/;
-/** Whitespace, punctuation, symbols and emoji only — nothing new to continue from. */
-const NO_INFO_DELTA_RE = /^[\s\p{P}\p{S}]*$/u;
+/**
+ * Punctuation, symbols and emoji only — nothing new to continue from. Plain whitespace is
+ * deliberately excluded: a trailing space is the word boundary where the next suggestion
+ * matters most, and blocking it would freeze the pipeline mid-sentence.
+ */
+const NO_INFO_DELTA_RE = /^[\p{P}\p{S}]+$/u;
 
 export function shouldSuggest(
   ctx: HelperContext,

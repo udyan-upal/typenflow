@@ -5,6 +5,7 @@ import {
   CONTEXT_BUDGET_CHARS,
   estimateContextChars,
   extractAfterParagraph,
+  extractReference,
 } from '../src/main/context/build';
 
 describe('buildStage', () => {
@@ -49,6 +50,27 @@ describe('extractAfterParagraph', () => {
   it('caps the paragraph length', () => {
     const after = `\n${'word '.repeat(100)}`;
     expect(extractAfterParagraph(after)?.length).toBeLessThanOrEqual(200);
+  });
+});
+
+describe('extractReference', () => {
+  const screen =
+    'Chats Archived Photo Mukto Sunday nvidia /human-1m-100k-oss Storage Bucket huggingface.co ' +
+    'nvidia/human-1m-100k-oss - Storage Bucket huggingface.co hey guys, did you check the';
+
+  it('finds the shared link with its surrounding title', () => {
+    const reference = extractReference(screen);
+    expect(reference).toContain('/human-1m-100k-oss');
+    expect(reference).toContain('huggingface.co');
+    expect(reference?.length).toBeLessThanOrEqual(240);
+  });
+
+  it('handles full URLs and ignores text without a domain', () => {
+    expect(extractReference('see https://example.com/data today')).toContain(
+      'https://example.com/data',
+    );
+    expect(extractReference('just a normal sentence about the weather')).toBeUndefined();
+    expect(extractReference(undefined)).toBeUndefined();
   });
 });
 
@@ -111,5 +133,20 @@ describe('buildSuggestionContext', () => {
       external: { source: 'transcript', text: 'message '.repeat(400) },
     });
     expect(context.external?.text.length).toBeLessThanOrEqual(600);
+  });
+
+  it('extracts the shared link and gives it budget priority', () => {
+    const context = buildSuggestionContext({
+      before: 'hey guys, did you check the ',
+      after: '',
+      appName: 'Messages',
+      kind: 'chat',
+      external: {
+        source: 'screen',
+        text: 'nvidia /human-1m-100k-oss Storage Bucket huggingface.co '.repeat(30),
+      },
+    });
+    expect(context.reference).toContain('huggingface.co');
+    expect(estimateContextChars(context)).toBeLessThanOrEqual(CONTEXT_BUDGET_CHARS);
   });
 });

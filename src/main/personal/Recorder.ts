@@ -23,6 +23,8 @@ export class WritingRecorder {
   private readonly idleMs = 3000;
   /** Decrypted style samples per app kind; invalidated whenever a new sample lands. */
   private samplesCache = new Map<AppKind, string[]>();
+  /** Words from the user's own writing, used to vet prompt vocabulary. */
+  private trustedWords: Set<string> | null = null;
 
   constructor(
     private readonly settingsRepo: SettingsRepo,
@@ -107,25 +109,9 @@ export class WritingRecorder {
         this.syncIgnoreWords();
       }
       this.samplesCache.delete(sess.appKind);
+      this.trustedWords = null;
     } catch (err) {
       console.error('[WritingRecorder] Failed to save sample:', err);
-    }
-  }
-
-  /**
-   * Enriches personal vocabulary from sanitized on-screen context without saving any screenshot or raw screen text.
-   */
-  observeScreenContext(bundleId: string, text: string, allowRecord: boolean): void {
-    const settings = this.settingsRepo.getAll();
-    if (!settings.learn || !settings.screenContext || !allowRecord) return;
-
-    const sanitized = sanitizeWritingSegment(text, bundleId);
-    if (!sanitized) return;
-
-    const terms = extractVocabTerms(sanitized);
-    if (terms.length > 0) {
-      this.vocabRepo.upsertTerms(terms);
-      this.syncIgnoreWords();
     }
   }
 
@@ -159,6 +145,47 @@ export class WritingRecorder {
 
     this.samplesCache.set(kind, samples);
     return samples.slice(0, limit);
+  }
+
+  /**
+   * Vocabulary safe to put in the prompt: pinned terms plus learned terms that actually
+   * appear in the user's own writing. Filters out OCR and UI noise, which otherwise
+   * dominated the prompt after a few minutes of screen context.
+   */
+  trustedTerms(limit = 12): string[] {
+    const pinned = this.vocabRepo.listPinned(limit);
+    if (pinned.length >= limit) return pinned.slice(0, limit);
+    if (!this.settingsRepo.get('learn')) return pinned;
+
+    const words = this.getTrustedWords();
+    if (words.size === 0) return pinned;
+
+    const out = [...pinned];
+    for (const term of this.vocabRepo.getTopActiveTerms(Math.max(limit * 6, 60))) {
+      if (out.length >= limit) break;
+      if (out.includes(term)) continue;
+      if (words.has(term.toLowerCase())) out.push(term);
+    }
+    return out;
+  }
+
+  private getTrustedWords(): Set<string> {
+    if (this.trustedWords) return this.trustedWords;
+
+    const words = new Set<string>();
+    for (const row of this.samplesRepo.listAll(40)) {
+      let text = '';
+      try {
+        text = this.crypto.decrypt(row.textEnc);
+      } catch {
+        continue;
+      }
+      for (const word of text.toLowerCase().split(/[^\p{L}\p{N}_'-]+/u)) {
+        if (word) words.add(word);
+      }
+    }
+    this.trustedWords = words;
+    return words;
   }
 
   pruneRetention(): number {
@@ -200,6 +227,7 @@ export class WritingRecorder {
     this.samplesRepo.wipeAll();
     this.vocabRepo.wipeAll();
     this.samplesCache.clear();
+    this.trustedWords = null;
     this.syncIgnoreWords();
   }
 }

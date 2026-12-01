@@ -461,9 +461,6 @@ export class SuggestionEngine {
       sanitized.slice(0, 800),
       this.maxScreenCacheEntries,
     );
-
-    // Use sanitized on-screen context for personalization vocab (never stores raw screen text or images)
-    this.options.recorder?.observeScreenContext(msg.bundleId, sanitized, decision.recordAllowed);
   }
 
   /**
@@ -834,7 +831,15 @@ export class SuggestionEngine {
     }
     if (settings.screenContext) {
       const screen = this.screenContextCache.get(`${ctx.bundleId}|${ctx.windowTitle ?? ''}`);
-      if (screen) return { source: 'screen', text: screen };
+      if (screen) {
+        // The composer is part of the window: never let the draft masquerade as history.
+        const draft = ctx.before.trim();
+        let text = screen;
+        if (draft.length >= 20) {
+          text = text.split(draft).join(' ').replace(/\s+/g, ' ').trim();
+        }
+        if (text) return { source: 'screen', text };
+      }
     }
     return undefined;
   }
@@ -870,7 +875,9 @@ export class SuggestionEngine {
     this.clearPendingPaint();
 
     const appName = this.helper.status.activeApp.name || ctx.bundleId;
-    const vocab = this.options.vocabRepo ? this.options.vocabRepo.getTopActiveTerms(40) : [];
+    const vocab = this.options.recorder
+      ? this.options.recorder.trustedTerms(12)
+      : (this.options.vocabRepo?.getTopActiveTerms(12) ?? []);
     const styleSamples =
       settings.learn && this.options.recorder
         ? this.options.recorder.recentSamplesFor(appKind, 2)

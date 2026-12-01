@@ -1,6 +1,6 @@
 import type { AppKind } from '../db/repos/appRules';
 import type { SuggestionLength } from '../db/repos/settings';
-import type { SuggestionContext } from '../context/build';
+import { extractReference, type SuggestionContext } from '../context/build';
 import type { CompletionRequest } from './types';
 
 /**
@@ -123,7 +123,7 @@ export function buildAppleInstructions(): string {
   return [
     'You are an inline autocomplete engine. You continue the text the user is typing.',
     'You receive DATA blocks:',
-    '- CONTEXT: background only. Never copy, quote or paraphrase it.',
+    '- CONTEXT: background only. Use it for names, topics and references; never repeat its sentences verbatim.',
     '- STAGE: the text that ends at the cursor. Continue from its exact end.',
     'Rules:',
     '1. Output only the continuation: no quotes, labels, commentary, URLs or emoji.',
@@ -131,7 +131,8 @@ export function buildAppleInstructions(): string {
     '3. One clause, one line. Respect MAX_WORDS.',
     '4. Add a leading space only when starting a new word; omit it when finishing the word at the cursor.',
     '5. Match the language, register, casing and punctuation of STAGE.',
-    '6. If there is no clear, useful continuation, output exactly <skip>.',
+    '6. If REFERENCE is given, write the message about it: name its subject or say what it is.',
+    '7. If there is no clear, useful continuation, output exactly <skip>.',
   ].join('\n');
 }
 
@@ -144,9 +145,14 @@ export function buildAppleUserPrompt(req: CompletionRequest): string {
   const policy = KIND_POLICY[kind];
   const maxWords = effectiveWordBudget(req.length, kind);
   const context: SuggestionContext | undefined = req.context;
+  const reference = context?.reference ?? extractReference(req.screenContext) ?? undefined;
 
   const lines: string[] = [];
-  lines.push('TASK: continue STAGE from its exact end.');
+  lines.push(
+    reference
+      ? 'TASK: continue STAGE and make the message about REFERENCE.'
+      : 'TASK: continue STAGE from its exact end.',
+  );
   lines.push(`APP: ${req.app.name || req.app.bundleId} (${kind})`);
   lines.push(`TONE: ${policy.tone}`);
   lines.push(`MAX_WORDS: ${maxWords}`);
@@ -175,8 +181,14 @@ export function buildAppleUserPrompt(req: CompletionRequest): string {
     contextLines.push(`Visible screen: ${req.screenContext?.trim().slice(0, 800)}`);
 
   if (contextLines.length > 0) {
-    lines.push('CONTEXT (background only; never copy from it):');
+    lines.push('CONTEXT (background only; use it for names and topics, never repeat sentences):');
     lines.push(...contextLines);
+    lines.push('');
+  }
+
+  if (reference) {
+    lines.push('REFERENCE (the link or attachment the user is sharing):');
+    lines.push(reference);
     lines.push('');
   }
 

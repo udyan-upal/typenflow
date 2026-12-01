@@ -40,3 +40,5 @@
 {"id":"good-notes-list","kind":"notes","before":"- review the guard \n","candidate":"- add the fixture corpus","expect":"keep"}
 {"id":"good-chat-signoff","kind":"chat","before":"great, thanks for the help ","candidate":" - talk soon","expect":"keep"}
 {"id":"good-mail-dear","kind":"mail","before":"Hi Sam, ","candidate":" thanks for the quick turnaround","expect":"keep"}
+{"id":"link-good-share","kind":"chat","before":"hey guys, did you check the ","candidate":" new nvidia dataset","external":"nvidia /human-1m-100k-oss Storage Bucket huggingface.co","expect":"keep"}
+{"id":"link-echo-copy","kind":"chat","before":"hey guys, did you check the ","candidate":" the human 1m 100k oss bucket","external":"nvidia /human-1m-100k-oss Storage Bucket huggingface.co","expect":"drop","reason":"echo-context"}

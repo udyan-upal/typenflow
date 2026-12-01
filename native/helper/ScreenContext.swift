@@ -18,6 +18,10 @@ final class ScreenContextService: @unchecked Sendable {
     private var _enabled: Bool = false
     private var inFlight: Bool = false
     private var lastCapturedContextKey: String = ""
+    private var lastCaptureAt: Date = .distantPast
+    /// A link preview or attachment appears after focus, so the same window is re-read
+    /// periodically instead of only once per focused element.
+    private let refreshInterval: TimeInterval = 20.0
     private var windowCache: [String: (text: String, capturedAt: Date)] = [:]
     private let windowCacheTTL: TimeInterval = 30.0
     private let maxCacheEntries = 10
@@ -58,8 +62,10 @@ final class ScreenContextService: @unchecked Sendable {
         let now = Date()
 
         lock.lock()
-        // Already captured for this exact context — do NOT re-capture while typing here
-        if contextKey == lastCapturedContextKey || inFlight {
+        // Same window/element: refresh slowly so a newly pasted link can be seen.
+        if inFlight
+            || (contextKey == lastCapturedContextKey
+                && now.timeIntervalSince(lastCaptureAt) < refreshInterval) {
             lock.unlock()
             return
         }
@@ -67,6 +73,7 @@ final class ScreenContextService: @unchecked Sendable {
         // If user briefly switched back to a window captured within the last 30s, reuse RAM cache
         if let cached = windowCache[windowKey], now.timeIntervalSince(cached.capturedAt) < windowCacheTTL {
             lastCapturedContextKey = contextKey
+            lastCaptureAt = now
             let cachedText = cached.text
             lock.unlock()
             JSONLEmitter.shared.send(
@@ -77,6 +84,7 @@ final class ScreenContextService: @unchecked Sendable {
 
         inFlight = true
         lastCapturedContextKey = contextKey
+        lastCaptureAt = now
         lock.unlock()
 
         Task.detached(priority: .utility) { [weak self] in
@@ -178,17 +186,26 @@ final class ScreenContextService: @unchecked Sendable {
         }
 
         var lines: [String] = []
-        var totalChars = 0
         for obs in sorted {
             guard let candidate = obs.topCandidates(1).first?.string else { continue }
             let trimmed = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
             if trimmed.count < 2 { continue }
             lines.append(trimmed)
-            totalChars += trimmed.count + 1
-            if totalChars >= 900 { break }
+            if lines.count >= 200 { break }
         }
 
-        let joined = lines.joined(separator: " ")
-        return joined.isEmpty ? nil : String(joined.prefix(900))
+        // The composer and the newest messages sit at the bottom of the window; the top is
+        // mostly toolbar and sidebar chrome. Keep a little of both so a pasted link preview
+        // near the caret survives the cap.
+        var selected = lines
+        if lines.count > 16 {
+            selected = Array(lines.prefix(3)) + ["…"] + Array(lines.suffix(13))
+        }
+
+        var joined = selected.joined(separator: " ")
+        if joined.count > 900 {
+            joined = String(joined.prefix(300)) + " … " + String(joined.suffix(560))
+        }
+        return joined.isEmpty ? nil : joined
     }
 }

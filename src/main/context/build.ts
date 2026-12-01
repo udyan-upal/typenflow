@@ -18,6 +18,8 @@ export interface SuggestionContext {
   };
   /** Background-only text (opt-in transcript or OCR). Never copied into the output. */
   external?: { source: ExternalSource; text: string };
+  /** A link or attachment the user is about to share, extracted from `external`. */
+  reference?: string;
   /** Style samples from the same app kind, opt-in via `settings.learn`. */
   style: string[];
   /** Preferred terms, deduped against the stage. */
@@ -112,6 +114,36 @@ export function extractAfterParagraph(after: string): string | undefined {
   return headWords(rest, AFTER_MAX);
 }
 
+const DOMAIN_RE =
+  /(https?:\/\/\S+|www\.\S+|\b[\w-]+(?:\.[\w-]+)*\.(?:com|io|dev|ai|org|net|co|app|so)\b)/i;
+
+/**
+ * Pull the link/attachment the user is about to share out of the external text, with a
+ * little surrounding title context. OCR flattens the window, so this is the only reliable
+ * way to tell the model what the message is about.
+ */
+export function extractReference(text?: string): string | undefined {
+  const flat = text?.replace(/\s+/g, ' ').trim();
+  if (!flat) return undefined;
+
+  const match = DOMAIN_RE.exec(flat);
+  if (!match || match.index === undefined) return undefined;
+
+  const before = flat.slice(0, match.index).trimEnd().split(' ').filter(Boolean);
+  const after = flat
+    .slice(match.index + match[0].length)
+    .trimStart()
+    .split(' ')
+    .filter(Boolean);
+
+  const reference = [...before.slice(-10), match[0], ...after.slice(0, 6)]
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!reference) return undefined;
+  return reference.length > 240 ? `${reference.slice(0, 240).trimEnd()}…` : reference;
+}
+
 function uniqueTerms(terms: string[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -137,11 +169,15 @@ export function buildSuggestionContext(input: ContextBuildInput): SuggestionCont
   const hint = input.hint?.trim();
   if (hint) meta.hint = hint.slice(0, 80);
 
+  const externalText = input.external?.text.trim();
+  // A link or attachment the user is about to send is the strongest signal we have.
+  // It is derived from the external block, so it gets budget priority over it.
+  const reference = extractReference(externalText);
+
   const metaChars = meta.appName.length + meta.windowTitle.length + (meta.hint?.length ?? 0);
-  let remaining = CONTEXT_BUDGET_CHARS - stage.length - metaChars;
+  let remaining = CONTEXT_BUDGET_CHARS - stage.length - metaChars - (reference?.length ?? 0);
 
   let external: SuggestionContext['external'];
-  const externalText = input.external?.text.trim();
   if (externalText && remaining > 0) {
     const text = headWords(externalText, Math.min(EXTERNAL_MAX, remaining));
     if (text) {
@@ -182,6 +218,7 @@ export function buildSuggestionContext(input: ContextBuildInput): SuggestionCont
 
   const context: SuggestionContext = { stage, meta, style, vocab };
   if (external) context.external = external;
+  if (reference) context.reference = reference;
   if (afterParagraph) context.afterParagraph = afterParagraph;
   return context;
 }
@@ -194,6 +231,7 @@ export function estimateContextChars(context: SuggestionContext): number {
     context.meta.windowTitle.length +
     (context.meta.hint?.length ?? 0) +
     (context.external?.text.length ?? 0) +
+    (context.reference?.length ?? 0) +
     context.style.reduce((sum, sample) => sum + sample.length, 0) +
     context.vocab.reduce((sum, term) => sum + term.length, 0) +
     (context.afterParagraph?.length ?? 0)
