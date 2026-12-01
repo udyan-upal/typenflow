@@ -60,6 +60,8 @@ Vitest covers pure suggestion, typo, alternatives, emoji, and crypto logic. It d
 
 ## Commits
 
+**Never commit unless the user explicitly asks for it in that turn.** Do not commit plans, docs, generated files, or work-in-progress on your own initiative.
+
 Sentence case, imperative, no conventional-commit prefix (`feat:`, `fix:`) — say what changed, not which files. Start with a capital letter and leave off the trailing period.
 
 A `commit-msg` hook (Husky) runs commitlint with `commitlint.config.js`, so a non-conforming subject is rejected locally. Check one with `echo "Your message" | pnpm exec commitlint`. Do not bypass the hook with `--no-verify`.
