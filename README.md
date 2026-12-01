@@ -88,6 +88,9 @@ pnpm run dev
 pnpm run test:helper
 ./build/typenflow-helper --selftest --test-fm
 
+# Preview the landing page with no-store headers
+pnpm run site
+
 # Lint & format check (Biome)
 pnpm run check
 

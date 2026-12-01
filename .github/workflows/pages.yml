@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'site/**'
+      - 'scripts/build-site.mjs'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -31,10 +32,13 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v6
 
+      - name: Build site with cache-busted assets
+        run: node scripts/build-site.mjs
+
       - name: Upload static site
         uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: _site
 
       - name: Deploy to GitHub Pages
         id: deployment

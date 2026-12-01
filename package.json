@@ -40,6 +40,8 @@
     "dist:dir": "pnpm run build && electron-builder --mac --arm64 --dir --publish never -c.mac.identity=\"${CSC_NAME:--}\"",
     "dist:mac": "pnpm run build && electron-builder --mac --arm64 --publish never -c.mac.identity=\"${CSC_NAME:--}\"",
     "dev": "node scripts/dev.mjs",
+    "site": "node scripts/serve-site.mjs",
+    "build:site": "node scripts/build-site.mjs",
     "start": "electron .",
     "typecheck": "tsc --noEmit",
     "lint": "biome lint .",
