@@ -19,7 +19,7 @@ jobs:
     runs-on: macos-latest
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Reads the pinned version from package.json's packageManager field.
       - name: Set up pnpm
