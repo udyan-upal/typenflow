@@ -273,7 +273,7 @@ ol {
 .nav-links {
   display: flex;
   gap: 24px;
-  margin-right: auto;
+  margin-left: auto;
 }
 
 .nav-links a {
@@ -292,7 +292,6 @@ ol {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-left: auto;
 }
 
 .icon-link {
