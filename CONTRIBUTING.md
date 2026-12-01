@@ -17,7 +17,7 @@ Please open an issue before starting a large change so we can agree on the appro
 
 | Need | Why |
 | --- | --- |
-| Apple Silicon Mac | The helper targets `arm64-apple-macos14` |
+| Apple Silicon Mac | The helper targets `arm64-apple-macos26` (macOS 26+ only) |
 | macOS 26+ with Apple Intelligence | Only to *run* completions |
 | Xcode Command Line Tools (`xcode-select --install`) | `swiftc` with the macOS 26 SDK; also `sips` for icons |
 | Node.js 22+ | `node:sqlite` and Electron 45 |
@@ -77,7 +77,7 @@ These are load-bearing for the product, not style preferences:
 ## Tests
 
 - Add or update a test in `tests/` for any change to pure logic (suggestions, typos, alternatives, emoji, sanitization, crypto).
-- Run the whole suite before opening a pull request: `pnpm test && pnpm run typecheck`.
+- Run the whole suite before opening a pull request: `pnpm run check && pnpm run typecheck && pnpm test`.
 - Vitest does not launch Electron, SQLite, or the helper, so DB tests must not assume `dist/` or a packaged app exists.
 - If you change the helper, also run `pnpm run build:helper` and `pnpm run test:helper`, and describe what you checked manually (event tap, caret alignment, per-app behaviour) in the PR.
 
@@ -85,12 +85,12 @@ These are load-bearing for the product, not style preferences:
 
 1. Branch from `main` (`git switch -c fix-caret-on-safari`).
 2. Keep the change focused; separate refactors from behaviour changes.
-3. Match the surrounding style. There is no linter or formatter; match the file you are editing (2 spaces in TS/TSX/JSON/MD, 4 spaces in Swift).
+3. Match the surrounding style. TypeScript, CSS, and JSON are checked with Biome (`pnpm run check` / `pnpm run format` — 2 spaces, single quotes in JS/TS); for Swift, match the 4-space indentation in `native/helper/`.
 4. Write commit messages in **sentence case, imperative mood, with no conventional-commit prefix** — say what changed, not which files:
    - `Hide the suggestion when the window scrolls`
    - `Add a test for the secure-field guard`
 5. Fill in the pull request template: what changed, why, how you tested it, and screenshots/GIFs for UI changes.
-6. CI must pass. It runs `pnpm install --frozen-lockfile`, `pnpm run typecheck`, `pnpm test`, and both JS bundles on macOS. The native helper is not built in CI because it needs the macOS 26 SDK — build it locally if you touched Swift.
+6. CI must pass. It runs `pnpm run check`, `pnpm run typecheck`, `pnpm test`, and both JS bundles on Ubuntu, plus `pnpm run build:helper`, the helper self-test, and unpacked macOS arm64 packaging via `electron-builder --dir` on Apple Silicon macOS 26 (`macos-26`).
 
 Small, well-described PRs get merged fastest. If a review request sits unanswered for a week, feel free to ping the thread.
 

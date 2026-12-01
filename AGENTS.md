@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Local menu-bar autocomplete for macOS. Electron (TypeScript) talks to a Swift helper over JSONL stdio. Completions are on-device Apple `FoundationModels` only. Gemma/MLX, packaging, and electron-builder are not implemented (`TODO.md`); do not add them unless asked. `PLAN.md` is a design spec and is often ahead of the code.
+Local menu-bar autocomplete for macOS. Electron (TypeScript) talks to a Swift helper over JSONL stdio. Completions are on-device Apple `FoundationModels` only. Gemma/MLX is not implemented (`TODO.md`); do not add it unless asked. Packaging is implemented with electron-builder (`electron-builder.yml`, `dist:mac` / `dist:dir`, and `.github/workflows/release.yml`). `PLAN.md` is a design spec and is often ahead of the code.
 
 Repo folder is `type-n-flow`. npm name, menu-bar title, and data dir are `typenflow`.
 
@@ -15,6 +15,9 @@ pnpm start              # electron . — does not rebuild
 pnpm run dev            # rebuild helper + electron, Vite :5173, then Electron
 pnpm test               # vitest run tests/**/*.test.ts
 pnpm exec vitest run tests/suggest.test.ts -t "blocks secure"
+pnpm run check          # biome ci . (lint + format check)
+pnpm run lint           # biome lint .
+pnpm run format         # biome format --write .
 pnpm run typecheck      # tsc --noEmit; build does not typecheck
 pnpm run build:helper
 pnpm run test:helper    # ./build/typenflow-helper --selftest
@@ -39,7 +42,7 @@ pnpm run test:helper    # ./build/typenflow-helper --selftest
 
 ## Native helper
 
-- Target is `arm64-apple-macos14` with `-weak_framework FoundationModels`. The binary can build without Apple Intelligence; completions need macOS 26+ and Apple Intelligence enabled. `fm` on the `ready` message is the source of truth (`available` / `notEnabled` / `notEligible` / `notReady` / `unsupportedOS`).
+- Target is `arm64-apple-macos26` linked against `FoundationModels`. The helper requires the macOS 26+ SDK to build, and completions need macOS 26+ with Apple Intelligence enabled. `fm` on the `ready` message is the source of truth (`available` / `notEnabled` / `notEligible` / `notReady` / `unsupportedOS`).
 - Protocol is one JSON object per line. Electron → helper commands use `c` (`state`, `insert`, `refresh`, `prompt`, `ignoreWords`, `config`, `fm.prewarm`, `fm.generate`, `fm.cancel`, `quit`). Helper → Electron messages use `t` (`ready`, `perm`, `app`, `ctx`, `noctx`, `typing`, `key`, `mouse`, `focus`, `inserted`, `fm.delta`, `fm.done`, `fm.error`, `log`). Keep `native/helper/Protocol.swift`, the switch in `main.swift`, and `src/main/helper/types.ts` in sync. Bad lines are dropped.
 - During dev, Accessibility must be granted to the terminal that launches Electron (packaged app later). The event tap stays down until `AXIsProcessTrusted()`. Password fields (`AXSecureTextField`) and password-manager bundle IDs are always off — do not relax that.
 - `--selftest` exits 0 after a spellcheck probe. It does not prove the event tap or AX context path works.
@@ -53,7 +56,7 @@ pnpm run test:helper    # ./build/typenflow-helper --selftest
 
 ## Tests
 
-Vitest covers pure suggestion, typo, alternatives, emoji, and crypto logic. It does not launch Electron, SQLite, or the helper. New DB tests must not assume `node dist/...` or a packaged app. CI (`.github/workflows/ci.yml`) runs `pnpm run typecheck`, `pnpm test`, and both JS bundles on macOS; it does not build the Swift helper, which needs the macOS 26 SDK. There is no lint or formatter.
+Vitest covers pure suggestion, typo, alternatives, emoji, and crypto logic. It does not launch Electron, SQLite, or the helper. New DB tests must not assume `node dist/...` or a packaged app. CI (`.github/workflows/ci.yml`) runs `pnpm run check` (Biome lint/format), `pnpm run typecheck`, `pnpm test`, and JS bundles on Ubuntu, plus `pnpm run build:helper`, the helper self-test, and unpacked macOS arm64 packaging via `electron-builder --dir` on Apple Silicon macOS 26 (`macos-26`).
 
 ## Commits
 

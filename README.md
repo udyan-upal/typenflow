@@ -86,6 +86,9 @@ pnpm run dev
 pnpm run test:helper
 ./build/typenflow-helper --selftest --test-fm
 
+# Lint & format check (Biome)
+pnpm run check
+
 # Run Vitest unit tests
 pnpm test
 
@@ -205,10 +208,10 @@ Contributions are welcome: bug reports, app-compatibility notes, code, and docs.
 
 1. Read [CONTRIBUTING.md](./CONTRIBUTING.md) for setup, build commands, tests, and the ground rules (on-device only, never relax the password-field guards).
 2. Browse [open issues](https://github.com/udyan-upal/typenflow/issues); `good first issue` is the easy entry point.
-3. Run `pnpm test` and `pnpm run typecheck` before opening a pull request. CI runs both, then builds the Electron and Settings bundles.
+3. Run `pnpm run check`, `pnpm run typecheck`, and `pnpm test` before opening a pull request. CI verifies those along with the Electron/Settings bundles, the Swift helper build/self-test, and unpacked macOS packaging (`electron-builder --dir`).
 4. Everyone taking part agrees to the [Code of Conduct](./CODE_OF_CONDUCT.md).
 
-Please open an issue before starting a large change so the approach can be agreed on first. The native Swift helper is not built in CI (it needs the macOS 26 SDK), so describe what you verified manually if you touch `native/helper/`.
+Please open an issue before starting a large change so the approach can be agreed on first. CI verifies the helper build and `--selftest` on `macos-26`, so describe any live app / Apple Intelligence behaviour you verified manually if you touch `native/helper/`.
 
 ## Security
 

@@ -14,9 +14,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  checks:
-    name: Typecheck, tests, and bundles
-    runs-on: macos-latest
+  js-checks:
+    name: Lint, typecheck, tests, and JS bundles
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Check out
         uses: actions/checkout@v7
@@ -34,6 +35,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Biome lint and format check
+        run: pnpm run check
+
       - name: Typecheck
         run: pnpm run typecheck
 
@@ -46,7 +50,53 @@ jobs:
       - name: Build Settings UI
         run: pnpm run build:settings
 
-      # The Swift helper is not built here: it needs the macOS 26 SDK and
-      # Apple's toolchain, which GitHub's macOS runners may not provide.
-      # Contributors who touch native/helper/ build it locally with
-      # `pnpm run build:helper` and note what they verified in the PR.
+  mac-native:
+    name: Swift helper and macOS 26 arm64 packaging
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Verify Apple Silicon macOS 26+ runner
+        run: |
+          sw_vers
+          uname -m
+          xcrun --show-sdk-version
+          swiftc --version
+          test "$(uname -m)" = "arm64"
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Swift helper
+        run: pnpm run build:helper
+
+      - name: Run helper self-test
+        run: |
+          SELFTEST_JSON="$(./build/typenflow-helper --selftest)"
+          echo "$SELFTEST_JSON"
+          node -e 'const r = JSON.parse(process.argv[1]); if (!r.ok || r.fm === "unsupportedOS") process.exit(1);' "$SELFTEST_JSON"
+
+      - name: Bundle Electron and Settings UI
+        run: |
+          pnpm run build:electron
+          pnpm run build:settings
+
+      - name: Package unpacked macOS arm64 app (ad-hoc)
+        run: pnpm exec electron-builder --mac --arm64 --dir -c.mac.identity="-"
+
+      - name: Verify packaged helper binary
+        run: |
+          SELFTEST_JSON="$(./release/mac-arm64/Typenflow.app/Contents/Resources/typenflow-helper --selftest)"
+          echo "$SELFTEST_JSON"
+          node -e 'const r = JSON.parse(process.argv[1]); if (!r.ok || r.fm === "unsupportedOS") process.exit(1);' "$SELFTEST_JSON"

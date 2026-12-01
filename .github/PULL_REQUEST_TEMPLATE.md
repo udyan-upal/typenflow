@@ -21,6 +21,7 @@ Closes #
 
 <!-- Commands you ran and the manual checks you did. Say which apps you tried. -->
 
+- [ ] `pnpm run check`
 - [ ] `pnpm test`
 - [ ] `pnpm run typecheck`
 - [ ] `pnpm run build` (or the individual build steps)
