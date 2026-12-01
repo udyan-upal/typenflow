@@ -116,6 +116,11 @@ describe('SuggestionEngine quality gate', () => {
     await flush();
     expect(complete).toHaveBeenCalledTimes(1);
     spy.mockRestore();
+
+    // An explicit Option+Tab must retry even while the tombstone is still fresh.
+    suggest.handleContext(ctx, true);
+    await flush();
+    expect(complete).toHaveBeenCalledTimes(2);
   });
 
   it('shows a clean suggestion, applies the chat word cap, and serves it from cache', async () => {

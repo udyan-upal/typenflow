@@ -369,7 +369,8 @@ export class SuggestionEngine {
     const cached = this.cache.get(cacheKey);
     if (cached) {
       const expiredTombstone = cached.text === null && Date.now() - cached.at > this.negativeTtlMs;
-      if (expiredTombstone) {
+      // An explicit trigger always gets a fresh attempt, even inside the tombstone window.
+      if (expiredTombstone || (cached.text === null && manualTrigger)) {
         this.cache.delete(cacheKey);
       } else {
         this.cancelInFlight();
@@ -820,7 +821,16 @@ export class SuggestionEngine {
       const transcript =
         this.transcriptCache.get(`${ctx.bundleId}|${ctx.elementId}`) ??
         this.transcriptCache.get(`${ctx.bundleId}|${ctx.windowTitle ?? ''}`);
-      if (transcript) return { source: 'transcript', text: transcript };
+      if (transcript) {
+        // Some apps expose the composer inside the message list. Never let the draft
+        // leak into "history": it would both confuse the prompt and trip the echo guard.
+        const draft = ctx.before.trim();
+        let text = transcript;
+        if (draft.length >= 20) {
+          text = text.split(draft).join(' ').replace(/\s+/g, ' ').trim();
+        }
+        if (text) return { source: 'transcript', text };
+      }
     }
     if (settings.screenContext) {
       const screen = this.screenContextCache.get(`${ctx.bundleId}|${ctx.windowTitle ?? ''}`);
